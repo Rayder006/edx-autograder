@@ -20,11 +20,19 @@ import json
 import os
 import sys
 import subprocess
+import re
 
 from output_validation import validar_saida_script
+from feedback import readable_value, readable_error
 
 class ScriptRunner:
+    def __init__(self):
+        self.output = ''
+        self.execution_error = False
+
     def run(self, script_path="solution.py", stdin=""):
+        self.output = ''
+        self.execution_error = False
         # Cada caso recebe um processo novo: sys.exit(1), exceções e alterações
         # em globais do aluno não contaminam o Pytest nem os casos seguintes.
         wrapper = (
@@ -39,9 +47,12 @@ class ScriptRunner:
                 capture_output=True, text=True, timeout=30,
             )
         except subprocess.TimeoutExpired:
+            self.execution_error = True
             raise AssertionError('Tempo limite excedido neste caso de teste (30 segundos).') from None
+        self.output = result.stdout
         if result.returncode:
-            raise AssertionError(result.stderr[-4000:] or f'Programa terminou com código {result.returncode}.')
+            self.execution_error = True
+            raise AssertionError(readable_error(result.stderr) or f'Programa terminou com código {result.returncode}.')
         return result.stdout
 
     def validar_saida(self, saida_aluno, esperado):
@@ -53,6 +64,21 @@ def script_runner():
 
 _test_outcomes = []
 _collection_errors = []
+_current_item = None
+
+
+def pytest_runtest_setup(item):
+    global _current_item
+    _current_item = item
+    item._autograder_comparison = None
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_assertrepr_compare(config, op, left, right):
+    # Captura os valores já calculados pelo teste: nunca chama a função do
+    # aluno novamente só para produzir feedback (ela pode ter efeitos colaterais).
+    if op == '==' and _current_item is not None:
+        _current_item._autograder_comparison = (right, left)
 
 
 def pytest_configure(config):
@@ -61,7 +87,17 @@ def pytest_configure(config):
 
 def pytest_collectreport(report):
     if report.failed:
-        _collection_errors.append(str(report.longrepr))
+        crash = getattr(report.longrepr, 'reprcrash', None)
+        messages = re.findall(
+            r'\b(?:[A-Za-z_]+Error|SystemExit|KeyboardInterrupt):[^\n]*',
+            str(report.longrepr),
+        )
+        message = crash.message if crash else (
+            messages[-1] if messages else 'Confira as funções e os imports solicitados no exercício.'
+        )
+        _collection_errors.append('Não foi possível carregar sua solução.\n' + (
+            message.replace('/app/', '')
+        ))
 
 @pytest.hookimpl(tryfirst=True, hookwrapper=True)
 def pytest_runtest_makereport(item, call):
@@ -81,14 +117,21 @@ def pytest_runtest_makereport(item, call):
 
         err_msg = ""
         if report.failed:
-            err_msg = str(report.longrepr) if report.longrepr else "Falha no teste"
+            if call.excinfo:
+                error = call.excinfo.value
+                err_msg = readable_error(error)
+                if not isinstance(error, AssertionError):
+                    err_msg = type(error).__name__ + ': ' + err_msg
+            else:
+                err_msg = 'Não foi possível executar este caso de teste.'
 
-        test_desc = item.name
-        if hasattr(item, "callspec"):
-            params_str = ", ".join(f"{k}={v}" for k, v in item.callspec.params.items())
-            test_desc = f"{item.name} [{params_str}]"
+        params = item.callspec.params if hasattr(item, 'callspec') else {}
+        test_desc = getattr(item, 'originalname', None) or item.name
+        for name, label in [('entrada', 'Entrada'), ('args', 'Argumentos')]:
+            if name in params:
+                test_desc += ' — ' + label + ': ' + readable_value(params[name])[:160]
 
-        _test_outcomes.append({
+        case = {
             "nome_teste": item.name,
             "descricao": test_desc,
             "bateria_nome": bat_nome,
@@ -96,7 +139,24 @@ def pytest_runtest_makereport(item, call):
             "bateria_desc": bat_desc,
             "passou": report.passed,
             "erro": err_msg
-        })
+        }
+        comparison = getattr(item, '_autograder_comparison', None)
+        script = item.funcargs.get('script_runner')
+        if script is not None and 'esperado' in params:
+            comparison = (params['esperado'], script.output)
+        if comparison is not None:
+            expected, actual = comparison
+            case['esperado'] = readable_value(expected)
+            case['saida_aluno'] = readable_value(actual)
+            if call.excinfo and isinstance(call.excinfo.value, AssertionError):
+                # Uma diferença de resposta não é um erro de execução. Já um
+                # programa que termina com erro mantém a explicação explícita.
+                if script is None or not script.execution_error:
+                    case['erro'] = ''
+        elif report.failed and 'esperado' in params:
+            case['esperado'] = readable_value(params['esperado'])
+            case['saida_aluno'] = '(não foi possível obter um resultado)'
+        _test_outcomes.append(case)
 
 def pytest_sessionfinish(session, exitstatus):
     baterias_map = {}
@@ -203,6 +263,10 @@ def avaliar_com_pytest(codigo_aluno, exercise_id):
         shutil.copyfile(
             os.path.join(base_dir, 'grader', 'output_validation.py'),
             os.path.join(tmpdir, 'output_validation.py'),
+        )
+        shutil.copyfile(
+            os.path.join(base_dir, 'grader', 'feedback.py'),
+            os.path.join(tmpdir, 'feedback.py'),
         )
 
         results_dir = os.path.join(tmpdir, "results")

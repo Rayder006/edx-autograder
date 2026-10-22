@@ -120,8 +120,8 @@ class LTIInfrastructureTests(TestCase):
     def test_legacy_record_is_adopted_only_once(self):
         aluno = Aluno.objects.create(user_id=self.params['user_id'])
         original = save_submission(aluno, 'week_2_dezenas', 'old code', report(.85))
-        self.assertEqual(self.launch().context['maior_nota'], 8.5)
-        self.assertEqual(self.launch(context_id='other-course').context['maior_nota'], 0)
+        self.assertEqual(self.launch().context['nota_10'], 8.5)
+        self.assertEqual(self.launch(context_id='other-course').context['nota_10'], 0)
         original.refresh_from_db()
         self.assertEqual(original.lti_scope, lti_scope(self.params))
         self.assertEqual(original.tentativas, 1)
@@ -186,7 +186,7 @@ class LTIInfrastructureTests(TestCase):
     def test_unexpected_callback_error_keeps_grade_and_marks_retry(self, send, evaluate):
         self.assertEqual(self.submit().status_code, 200)
         submission = Submissao.objects.get()
-        self.assertEqual(submission.maior_nota, 8)
+        self.assertEqual(submission.nota, 8)
         self.assertIs(submission.passback_success, False)
 
     @patch('grader.views.enviar_nota_ao_edx')

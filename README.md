@@ -1,6 +1,6 @@
 # EdX Autograder
 
-Corretor de exercícios Python integrado ao EdX por LTI 1.1. O EdX faz um POST assinado para abrir o formulário em um iframe. O aluno envia código ou um arquivo Python; o servidor executa os testes Pytest em um container isolado, salva o resultado e transmite a maior nota ao EdX pelo Basic Outcomes Service.
+Corretor de exercícios Python integrado ao EdX por LTI 1.1. O EdX faz um POST assinado para abrir o formulário em um iframe. O aluno envia código ou um arquivo Python; o servidor executa os testes Pytest em um container isolado, salva o resultado e transmite a nota da última avaliação ao EdX pelo Basic Outcomes Service, mesmo quando ela diminui.
 
 São 32 exercícios. As especificações ficam em `exercises/test_<id>.py`, divididas em baterias com a regra de pontuação “tudo ou nada”: só ganha o peso de uma bateria quem passa em todos os seus casos. A nota interna vai de 0 a 10; o retorno LTI usa 0 a 1.
 
@@ -135,7 +135,9 @@ As rotas antigas `/lti/introcomp2024/<exercicio>` continuam disponíveis com e s
 
 Faça backup do banco antes da atualização e mantenha a chave Django e as credenciais LTI existentes.
 
-Se a instalação já usa PostgreSQL, atualize o código e execute `make prod-init`. As migrações preservam a nota antiga como maior nota quando necessário e convertem relatórios JSON legados. Não apague o volume do banco.
+Se a instalação já usa PostgreSQL, atualize o código e execute `make prod-init`. As migrações convertem relatórios JSON legados. Não apague o volume do banco.
+
+A migração `0005_latest_grade_only` remove a antiga coluna de maior nota e seu índice, preservando a última nota (`nota`), código, relatório, tentativas e contexto LTI. Retornos anteriormente confirmados com uma nota diferente da última ficam pendentes de reenvio. Faça backup antes de atualizar e não mantenha processos com código antigo gravando no banco migrado. Depois da atualização, uma nova submissão ou o comando `retry_lti_passbacks` transmite a última nota ao EdX.
 
 Se o Django já roda diretamente no Linux como UID 1005 ou outro usuário, esse modo continua suportado: execute `make init` para atualizar dependências, preparar a imagem e aplicar migrações, e reinicie o serviço web usado pela infraestrutura. Não é necessário passar a executar o próprio Django em Docker. Sem `POSTGRES_DB` nem `DATABASE_URL`, a instalação continua usando seu SQLite existente.
 
@@ -201,7 +203,7 @@ venv/bin/python -m pytest
 venv/bin/python manage.py test grader
 ```
 
-A suíte inclui autenticação LTI, passback XML/OAuth, formulário, upload, maior nota, retransmissão de nota, erros de infraestrutura, migração de banco e execução real em Docker. Com PostgreSQL configurado, também verifica concorrência de submissões. O banco de teste é separado do banco da aplicação; o usuário de teste PostgreSQL precisa poder criar bancos.
+A suíte inclui autenticação LTI, passback XML/OAuth, formulário, upload, última nota, novas submissões após nota 10, feedback legível, retransmissão de nota, erros de infraestrutura, migração de banco e execução real em Docker. Com PostgreSQL configurado, também verifica concorrência de submissões. O banco de teste é separado do banco da aplicação; o usuário de teste PostgreSQL precisa poder criar bancos.
 
 As especificações em `exercises/` são executadas pelo corretor junto de cada solução, e não devem ser coletadas diretamente pela suíte da aplicação. `pytest.ini` configura essa separação.
 
@@ -229,11 +231,15 @@ O motor legado pode ser selecionado explicitamente com `AUTOGRADER_ENGINE=docker
 
 ## Notas, resultados e diagnóstico
 
-Cada aluno tem uma submissão por exercício **e contexto LTI**, com o código/resultado mais recente, a maior nota e o total de tentativas. A interface distingue nota da tentativa e maior nota. O EdX recebe sempre a maior nota daquele contexto; atualizações concorrentes são serializadas para impedir regressão.
+Cada aluno tem uma submissão por exercício **e contexto LTI**, com a última nota, o código/resultado mais recente e o total de tentativas. Cada avaliação concluída substitui a anterior e tenta enviar sua nota ao EdX, mesmo se passar de 10 para 2 ou 0. Não há armazenamento separado da maior nota. Atualizações e retornos concorrentes são serializados para que um envio atrasado não restaure uma nota antiga.
 
-O banco mantém também o destino de retorno (sem segredo nem assinatura OAuth), a confirmação/falha, a data da última tentativa e a última nota confirmada em escala 0–1. O relatório/código salvo corresponde à tentativa mais recente, não necessariamente à maior nota; não é um histórico completo de códigos/tentativas. A maior nota é preservada separadamente.
+O banco mantém também o destino de retorno (sem segredo nem assinatura OAuth), a confirmação/falha, a data da última tentativa e a última nota confirmada pelo LMS em escala 0–1, para diagnóstico/reenvio. Código e relatório correspondem à avaliação mais recente; não é um histórico completo de códigos/tentativas.
 
-Ao alcançar nota máxima, novas correções são bloqueadas. Se o retorno de nota falhar, a interface permite retransmitir a nota sem executar o código novamente nem contar outra tentativa. A nota local é preservada quando o EdX fica indisponível.
+O aluno pode submeter novamente mesmo depois de nota 10. Somente o botão explícito de reenvio de nota reutiliza o resultado salvo sem executar o código novamente nem contar outra tentativa. Falhas operacionais do corretor continuam sem substituir a última nota por zero; um programa avaliado que falha nos testes pode receber zero normalmente.
+
+O feedback mostra `Resposta esperada` e `Resposta obtida` em texto legível, preservando acentos e quebras de linha. Ausência de saída, função sem retorno e erros de execução têm explicações próprias, sem o relatório interno de asserções do Pytest. O HTML enviado pelo aluno é escapado na interface.
+
+Relatórios antigos não são reexecutados nem reescritos pela migração; uma nova submissão gera o feedback no formato novo.
 
 O administrador também pode recuperar retornos pendentes sem depender do token do navegador:
 

@@ -25,6 +25,7 @@ from .models import Aluno, Submissao, LTILaunchNonce
 from .runner import avaliar_no_docker_com_json
 from .pytest_runner import avaliar_com_pytest
 from .catalog import exercises
+from .feedback import case_feedback
 from .submissions import (
     save_submission, saved_result, display_result, get_submission, lti_scope, lti_context,
     remember_lti_context,
@@ -247,10 +248,10 @@ def _passback(params, submission):
     if not url or not sourcedid:
         return None
     # Serializa passbacks do mesmo aluno/exercício. Uma resposta lenta de uma
-    # tentativa anterior não pode sobrescrever uma nota melhor no EdX.
+    # tentativa anterior não pode sobrescrever a nota da tentativa mais recente.
     with transaction.atomic():
         current = Submissao.objects.select_for_update().get(pk=submission.pk)
-        score = current.maior_nota / 10.0
+        score = current.nota / 10.0
         if settings.DEBUG and os.environ.get('LTI_FORCE_EVALUATION_SCORE'):
             score = float(os.environ['LTI_FORCE_EVALUATION_SCORE'])
         current.lti_context = lti_context(params)
@@ -275,7 +276,7 @@ def _render_submission(request, params, token, code='', result=None, submission=
                        passback_status=None, status=200):
     if passback_status is None and submission and submission.lti_context == lti_context(params):
         passback_status = submission.passback_success
-        if submission.passback_score != submission.maior_nota / 10.0 and passback_status:
+        if submission.passback_score != submission.nota / 10.0 and passback_status:
             passback_status = None
     result = display_result(result) if result is not None else None
     details = result.get('detalhes', []) if result else []
@@ -286,8 +287,6 @@ def _render_submission(request, params, token, code='', result=None, submission=
         'student_code': code,
         'resultado': result,
         'nota_10': round(result.get('nota', 0) * 10, 1) if result else 0,
-        'maior_nota': round(submission.maior_nota, 1) if submission else 0,
-        'nota_maxima': bool(submission and submission.maior_nota >= 10),
         'passou_count': sum(1 for case in details if case.get('passou')),
         'total_count': len(details),
         'passback_failed': passback_status is False,
@@ -411,10 +410,8 @@ def lti_grade_endpoint(request, course_id=None, exercise_id=None):
             submission=submission,
         )
 
-    # Uma nota máxima não deve impedir a retransmissão de um passback que falhou.
-    reuse = submission and (
-        submission.maior_nota >= 10 or request.POST.get('retry_passback') == '1'
-    )
+    # Somente o botão explícito de reenvio evita uma nova avaliação.
+    reuse = submission and request.POST.get('retry_passback') == '1'
     if reuse:
         result = saved_result(submission)
         code = submission.student_code
@@ -466,12 +463,11 @@ def lti_grade_endpoint(request, course_id=None, exercise_id=None):
     for case in result.get('detalhes', []):
         state = 'Passou' if case.get('passou') else 'Falhou'
         lines.append(f"{case.get('descricao', 'Teste')}: {state}")
-        if case.get('erro'):
-            lines.append(case['erro'])
+        if not case.get('passou'):
+            lines.append(case_feedback(case))
     if result.get('erro'):
         lines.append(result['erro'])
     lines.append(f"Nota Final: {round(result['nota'] * 10, 1)}/10.0")
-    lines.append(f'Maior nota: {submission.maior_nota}/10.0')
     if passback_status is False:
         lines.append('A nota foi salva, mas o EdX não confirmou o recebimento. Envie novamente para retransmitir.')
     return HttpResponse('\n'.join(lines), content_type='text/plain; charset=utf-8')

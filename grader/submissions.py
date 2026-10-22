@@ -6,6 +6,7 @@ import math
 from django.db import transaction
 
 from .models import Aluno, Submissao
+from .feedback import case_feedback
 
 
 LTI_CONTEXT_FIELDS = (
@@ -72,14 +73,13 @@ def save_submission(aluno, exercise_id, code, result, *, scope='', params=None):
         submission, created = Submissao.objects.get_or_create(
             aluno=aluno, exercise_id=exercise_id, lti_scope=scope,
             defaults={
-                'nota': score, 'maior_nota': score, 'student_code': code,
+                'nota': score, 'student_code': code,
                 'resultado_json': result, 'tentativas': 1,
                 'lti_context': lti_context(params) if params else {},
             },
         )
         if not created:
             submission.nota = score
-            submission.maior_nota = max(score, submission.maior_nota)
             submission.tentativas += 1
             submission.student_code = code
             submission.resultado_json = result
@@ -103,6 +103,7 @@ def display_result(result):
     for battery in result.get('baterias', []):
         battery['peso_exibicao'] = f"{battery.get('peso', 0) * 10:.1f}"
     for case in result.get('detalhes', []):
+        case['feedback'] = case_feedback(case)
         if 'peso' in case and not result.get('baterias'):
             case['peso_exibicao'] = f"{case['peso'] * 10:.1f}"
         else:

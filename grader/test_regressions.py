@@ -166,25 +166,25 @@ class SubmissionFlowTests(TestCase):
 
     @patch('grader.views.executar_avaliacao')
     @patch('grader.views.enviar_nota_ao_edx', return_value=True)
-    def test_form_saves_json_attempt_count_and_best_score(self, send, evaluate):
+    def test_form_saves_json_attempt_count_and_latest_score(self, send, evaluate):
         evaluate.side_effect = [result(.8), result(.4)]
         for code in ['print(8)', 'print(4)']:
             response = self.client.post('/lti/avaliacao/', {'lti_token': self.token, 'custom_student_code': code})
             self.assertEqual(response.status_code, 200)
         submission = Submissao.objects.get()
-        self.assertEqual((submission.nota, submission.maior_nota, submission.tentativas), (4, 8, 2))
+        self.assertEqual((submission.nota, submission.tentativas), (4, 2))
         self.assertIsInstance(submission.resultado_json, dict)
-        self.assertEqual(send.call_args.args[2], .8)
+        self.assertEqual(send.call_args.args[2], .4)
         self.assertEqual(response.context['nota_10'], 4)
-        self.assertEqual(response.context['maior_nota'], 8)
+        self.assertNotContains(response, 'Maior nota')
 
     @patch('grader.views.executar_avaliacao')
     @patch('grader.views.enviar_nota_ao_edx', return_value=True)
-    def test_direct_submission_sends_best_score(self, send, evaluate):
+    def test_direct_submission_sends_latest_score_even_if_lower(self, send, evaluate):
         evaluate.side_effect = [result(.85), result(.2)]
         self.assertEqual(self.signed_post(custom_student_code='print(1)').status_code, 200)
         self.assertEqual(self.signed_post(custom_student_code='print(2)').status_code, 200)
-        self.assertEqual(send.call_args.args[2], .85)
+        self.assertEqual(send.call_args.args[2], .2)
         self.assertEqual(Submissao.objects.get().tentativas, 2)
 
     @patch('grader.views.executar_avaliacao', return_value=result(1))
@@ -283,14 +283,14 @@ class SubmissionFlowTests(TestCase):
         save_submission(self.aluno, 'week_2_dezenas', 'print(0)', result(.2))
         response = self.signed_post()
         self.assertEqual(response.context['nota_10'], 2)
-        self.assertEqual(response.context['maior_nota'], 9)
+        self.assertNotContains(response, 'Maior nota')
 
     @patch('grader.views.enviar_nota_ao_edx', return_value=True)
-    def test_passback_refreshes_best_score_from_database(self, send):
-        earlier = save_submission(self.aluno, 'week_2_dezenas', 'pass', result(.2))
-        save_submission(self.aluno, 'week_2_dezenas', SOLUTION, result(.9))
+    def test_passback_refreshes_latest_score_from_database(self, send):
+        earlier = save_submission(self.aluno, 'week_2_dezenas', 'pass', result(.9))
+        save_submission(self.aluno, 'week_2_dezenas', SOLUTION, result(.2))
         self.assertTrue(_passback(self.params, earlier))
-        self.assertEqual(send.call_args.args[2], .9)
+        self.assertEqual(send.call_args.args[2], .2)
 
     def test_missing_battery_case_cannot_receive_full_points(self):
         from grader.evaluator import calcular_nota_baterias
@@ -395,7 +395,7 @@ class LegacyMigrationTests(TransactionTestCase):
             executor = MigrationExecutor(connection)
             executor.migrate(executor.loader.graph.leaf_nodes())
             submission = Submissao.objects.get(aluno_id='legacy-user')
-            self.assertEqual(submission.maior_nota, 8.5)
+            self.assertEqual(submission.nota, 8.5)
             self.assertIsInstance(submission.resultado_json, dict)
             self.assertEqual(submission.resultado_json['nota'], .85)
         finally:
@@ -426,7 +426,7 @@ class SqliteImportTests(TestCase):
         original = self.source.read_bytes()
         call_command('import_legacy_sqlite', source=str(self.source))
         submission = Submissao.objects.get()
-        self.assertEqual(submission.maior_nota, 8.5)
+        self.assertEqual(submission.nota, 8.5)
         self.assertEqual(submission.tentativas, 1)
         self.assertEqual(submission.resultado_json['nota'], .85)
         self.assertEqual(submission.updated_at.day, 2)
@@ -470,13 +470,12 @@ class SqliteImportTests(TestCase):
             call_command('import_legacy_sqlite', source=str(self.source))
         self.assertFalse(Aluno.objects.exists())
 
-    def test_invalid_best_score_rolls_back_instead_of_silently_discarding_it(self):
+    def test_obsolete_best_score_is_ignored_on_import(self):
         with sqlite3.connect(self.source) as legacy:
             legacy.execute('ALTER TABLE grader_submissao ADD COLUMN maior_nota REAL')
             legacy.execute("UPDATE grader_submissao SET maior_nota = 'NaN'")
-        with self.assertRaises(CommandError):
-            call_command('import_legacy_sqlite', source=str(self.source))
-        self.assertFalse(Aluno.objects.exists())
+        call_command('import_legacy_sqlite', source=str(self.source))
+        self.assertEqual(Submissao.objects.get().nota, 8.5)
 
     def test_invalid_date_rolls_back_instead_of_replacing_it_with_today(self):
         with sqlite3.connect(self.source) as legacy:
@@ -488,7 +487,7 @@ class SqliteImportTests(TestCase):
 
 @skipUnless(connection.vendor == 'postgresql', 'Valida locks reais do PostgreSQL.')
 class ConcurrentSubmissionTests(TransactionTestCase):
-    def test_parallel_attempts_keep_highest_score_and_count(self):
+    def test_parallel_attempts_keep_latest_score_and_count(self):
         aluno = Aluno.objects.create(user_id='parallel-user')
         gate = threading.Barrier(3)
         errors = []
@@ -510,5 +509,9 @@ class ConcurrentSubmissionTests(TransactionTestCase):
             thread.join(timeout=15)
         self.assertFalse(errors, errors)
         submission = Submissao.objects.get()
-        self.assertEqual(submission.maior_nota, 9)
+        self.assertIn(submission.nota, [9, 3, 6])
+        self.assertEqual(submission.nota, submission.resultado_json['nota'] * 10)
         self.assertEqual(submission.tentativas, 3)
+        submission = save_submission(aluno, 'week_2_dezenas', 'latest', result(.2))
+        self.assertEqual(submission.nota, 2)
+        self.assertEqual(submission.tentativas, 4)

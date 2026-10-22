@@ -62,11 +62,8 @@ class Command(BaseCommand):
                 for raw in submissions:
                     row = dict(raw)
                     score = float(row.get('nota') or 0)
-                    previous_best = float(row.get('maior_nota') or 0)
-                    if (not math.isfinite(score) or not math.isfinite(previous_best)
-                            or not 0 <= score <= 10 or not 0 <= previous_best <= 10):
+                    if not math.isfinite(score) or not 0 <= score <= 10:
                         raise CommandError('A origem contém uma nota fora do intervalo 0 a 10.')
-                    best = max(score, previous_best)
                     report = json_object(row['resultado_json'])
                     context = json_object(row.get('lti_context') or {})
                     sent_score = row.get('passback_score')
@@ -76,7 +73,7 @@ class Command(BaseCommand):
                         raise CommandError('A origem contém uma nota LTI inválida.')
                     submission = Submissao.objects.create(
                         aluno_id=row['aluno_id'], exercise_id=row['exercise_id'],
-                        nota=score, maior_nota=best, tentativas=max(1, row.get('tentativas') or 1),
+                        nota=score, tentativas=max(1, row.get('tentativas') or 1),
                         student_code=row['student_code'], resultado_json=report,
                         lti_scope=row.get('lti_scope') or '', lti_context=context,
                         passback_success=row.get('passback_success'), passback_score=sent_score,

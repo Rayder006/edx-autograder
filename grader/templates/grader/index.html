@@ -447,7 +447,6 @@
                         <div>
                             <p style="font-size: 0.9rem; font-weight: 500;">Nota desta tentativa</p>
                             <p style="font-size: 0.75rem; color: var(--text-secondary);">Escala de 0 a 10.0</p>
-                            <p style="font-size: 0.85rem;">Maior nota salva: {{ maior_nota }}</p>
                         </div>
                         <div class="score-box">
                             <div class="score-value {% if nota_10 >= 9.9 %}passed-all{% elif nota_10 >= 5.0 %}passed-some{% else %}failed-all{% endif %}">
@@ -502,37 +501,19 @@
                                 </div>
                             </div>
                             <div class="test-details" onclick="event.stopPropagation()">
-                                {% if t.erro %}
-                                <div>
-                                    <div class="code-title">Erro de Execução</div>
-                                    <pre class="error-box">{{ t.erro }}</pre>
-                                </div>
-                                {% else %}
-                                {% if t.esperado is not None %}
-                                <div>
-                                    <div class="code-title">Saída Esperada</div>
-                                    <pre>{{ t.esperado }}</pre>
-                                </div>
-                                {% endif %}
-                                {% if t.saida_aluno is not None %}
-                                <div>
-                                    <div class="code-title">Saída do Aluno</div>
-                                    <pre>{{ t.saida_aluno }}</pre>
-                                </div>
-                                {% endif %}
+                                {% if t.feedback %}
+                                <pre{% if t.erro %} class="error-box"{% endif %}>{{ t.feedback }}</pre>
                                 {% endif %}
                             </div>
                         </div>
                         {% endfor %}
                     </div>
 
-                    {% if not nota_maxima %}
                     <div style="margin-top: 15px; border-top: 1px solid var(--border-color); padding-top: 15px;">
                         <button type="button" class="btn" onclick="showEditor()" style="width: 100%; background-color: #374151;">
                             Enviar Novamente
                         </button>
                     </div>
-                    {% endif %}
                 </div>
             </div>
             {% endif %}

@@ -1,6 +1,6 @@
 """Recuperação explícita de notas pendentes sem executar código de alunos."""
 from django.core.management.base import BaseCommand, CommandError
-from django.db.models import F, Q
+from django.db.models import F
 
 from grader.models import Submissao
 from grader.views import _passback
@@ -16,9 +16,8 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         if options['limit'] < 1:
             raise CommandError('--limit deve ser positivo.')
-        pending = Submissao.objects.filter(
-            Q(passback_success__isnull=True) | Q(passback_success=False)
-            | Q(passback_score__lt=F('maior_nota') / 10.0),
+        pending = Submissao.objects.exclude(
+            passback_success=True, passback_score=F('nota') / 10.0,
         ).exclude(lti_context={}).order_by('pk')
         sent = failed = processed = 0
         for submission in pending.iterator():
