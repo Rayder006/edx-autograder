@@ -1,0 +1,31 @@
+# Exercício USP. Edite este arquivo; o Pytest é gerado automaticamente.
+title = "Digitos Adjacentes"
+type = "script"
+aliases = ["introcomp2024/digitos_adjacentes"]
+
+[[groups]]
+name = "multiplos_digitos"
+description = "Checando dígitos adjacentes - múltiplos dígitos"
+weight = 0.6
+cases = [
+  { input = "11\n", expected = "sim", description = "Checando dígitos adjacentes (11)" },
+  { input = "111\n", expected = "sim", description = "Checando dígitos adjacentes (111)" },
+  { input = "54\n", expected = "não", description = "Checando dígitos adjacentes (54)" },
+  { input = "200\n", expected = "sim", description = "Checando dígitos adjacentes (200)" },
+  { input = "2000\n", expected = "sim", description = "Checando dígitos adjacentes (2000)" },
+  { input = "20000\n", expected = "sim", description = "Checando dígitos adjacentes (20000)" },
+  { input = "783345216\n", expected = "sim", description = "Checando dígitos adjacentes (783345216)" },
+  { input = "123456789\n", expected = "não", description = "Checando dígitos adjacentes (123456789)" },
+  { input = "123123123\n", expected = "não", description = "Checando dígitos adjacentes (123123123)" },
+  { input = "121212\n", expected = "não", description = "Checando dígitos adjacentes (121212)" },
+]
+
+[[groups]]
+name = "um_digito"
+description = "Checando dígitos adjacentes - só um dígito"
+weight = 0.4
+cases = [
+  { input = "0\n", expected = "não", description = "Checando dígitos adjacentes (0)" },
+  { input = "4\n", expected = "não", description = "Checando dígitos adjacentes (4)" },
+  { input = "9\n", expected = "não", description = "Checando dígitos adjacentes (9)" },
+]

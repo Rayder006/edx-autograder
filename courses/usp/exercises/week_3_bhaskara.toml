@@ -1,0 +1,28 @@
+# Exercício USP. Edite este arquivo; o Pytest é gerado automaticamente.
+title = "Bhaskara"
+type = "script"
+aliases = ["introcomp2024/bhaskara"]
+
+[[groups]]
+name = "sem_raizes"
+description = "Testando Bhaskara sem raízes reais"
+weight = 0.3
+cases = [
+  { input = "5\n3\n5\n", expected = "esta equação não possui raízes reais", description = "Testando Bhaskara sem raízes reais (a=5, b=3, c=5)" },
+]
+
+[[groups]]
+name = "raiz_dupla"
+description = "Testando Bhaskara com uma raiz dupla"
+weight = 0.3
+cases = [
+  { input = "9\n-12\n4\n", expected = "a raiz dupla desta equação é 0.666666", description = "Testando Bhaskara com uma raiz dupla (a=9, b=-12, c=4)" },
+]
+
+[[groups]]
+name = "duas_raizes"
+description = "Testando Bhaskara com 2 raízes reais"
+weight = 0.4
+cases = [
+  { input = "1\n-3\n-10\n", expected = "as raízes da equação são -2.0 e 5.0", description = "Testando Bhaskara com 2 raízes reais (a=1, b=-3, c=-10)" },
+]

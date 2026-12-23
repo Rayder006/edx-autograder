@@ -1,0 +1,15 @@
+# Exercício USP. Edite este arquivo; o Pytest é gerado automaticamente.
+title = "Remove Repetidos"
+type = "function"
+aliases = ["introcomp2024/remove_repetidos"]
+function = "remove_repetidos"
+
+[[groups]]
+name = "week_8_remove_repetidos"
+description = "Testes para week_8_remove_repetidos"
+weight = 1
+cases = [
+  { args = [[1, 2, 3]], expected = [1, 2, 3], description = "testando [1, 2, 3]; resposta = [1, 2, 3]" },
+  { args = [[1, 2, 1, 3, 4, 7, 10]], expected = [1, 2, 3, 4, 7, 10], description = "testando [1, 2, 1, 3, 4, 7, 10]; resposta = [1, 2, 3, 4, 7, 10]" },
+  { args = [[7, 3, 33, 12, 3, 3, 3, 7, 12, 100]], expected = [3, 7, 12, 33, 100], description = "testando [7, 3, 33, 12, 3, 3, 3, 7, 12, 100]; resposta = [3, 7, 12, 33, 100]" },
+]

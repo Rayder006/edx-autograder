@@ -1,0 +1,28 @@
+# Exercício USP. Edite este arquivo; o Pytest é gerado automaticamente.
+title = "N Impares"
+type = "script"
+aliases = ["introcomp2024/n_impares"]
+
+[[groups]]
+name = "primeiro_impar"
+description = "Checando o primeiro ímpar (n=1)"
+weight = 0.3
+cases = [
+  { input = "1\n", expected = "1\n", description = "Checando o primeiro número ímpar (n=1)" },
+]
+
+[[groups]]
+name = "tres_impares"
+description = "Checando os 3 primeiros ímpares (n=3)"
+weight = 0.3
+cases = [
+  { input = "3\n", expected = "1\n3\n5\n", description = "Checando os 3 primeiros ímpares (n=3)" },
+]
+
+[[groups]]
+name = "dez_impares"
+description = "Checando os 10 primeiros ímpares (n=10)"
+weight = 0.4
+cases = [
+  { input = "10\n", expected = "1\n3\n5\n7\n9\n11\n13\n15\n17\n19\n", description = "Checando os 10 primeiros ímpares (n=10)" },
+]

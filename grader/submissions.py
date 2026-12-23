@@ -6,7 +6,6 @@ import math
 from django.db import transaction
 
 from .models import Aluno, Submissao
-from .feedback import case_feedback
 
 
 LTI_CONTEXT_FIELDS = (
@@ -91,21 +90,7 @@ def save_submission(aluno, exercise_id, code, result, *, scope='', params=None):
 
 
 def saved_result(submission):
-    import json
     result = submission.resultado_json
     if isinstance(result, str):
         result = json.loads(result)
     return result if isinstance(result, dict) else {}
-
-
-def display_result(result):
-    """O valor por bateria é exibido uma vez; casos não têm peso individual."""
-    for battery in result.get('baterias', []):
-        battery['peso_exibicao'] = f"{battery.get('peso', 0) * 10:.1f}"
-    for case in result.get('detalhes', []):
-        case['feedback'] = case_feedback(case)
-        if 'peso' in case and not result.get('baterias'):
-            case['peso_exibicao'] = f"{case['peso'] * 10:.1f}"
-        else:
-            case.pop('peso_exibicao', None)
-    return result

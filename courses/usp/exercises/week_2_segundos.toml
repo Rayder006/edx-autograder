@@ -1,0 +1,14 @@
+# Exercício USP. Edite este arquivo; o Pytest é gerado automaticamente.
+title = "Segundos"
+type = "script"
+aliases = []
+
+[[groups]]
+name = "conversao_segundos"
+description = "Checando conversão de segundos"
+weight = 1
+cases = [
+  { input = "123456323456\n", expected = "1428892 dias, 15 horas, 10 minutos e 56 segundos.", description = "Checando conversão de segundos (123456323456)" },
+  { input = "1\n", expected = "0 dias, 0 horas, 0 minutos e 1 segundos.", description = "Checando conversão de segundos (1)" },
+  { input = "3600\n", expected = "0 dias, 1 horas, 0 minutos e 0 segundos.", description = "Checando conversão de segundos (3600)" },
+]

@@ -28,10 +28,10 @@ services:
     env_file:
       - "${AUTOGRADER_ENV_FILE:-.env}"
     command: >
-      sh -c "python manage.py migrate --noinput &&
+      sh -c "python manage.py check_exercises &&
+             python manage.py migrate --noinput &&
              python manage.py collectstatic --noinput &&
-             exec gunicorn config.wsgi:application --bind 0.0.0.0:8000
-             --workers 2 --threads 2 --timeout 90 --access-logfile - --error-logfile -"
+             exec gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 2 --threads 2 --timeout 90 --access-logfile - --error-logfile -"
     ports:
       - "${AUTOGRADER_WEB_PORT:-8000}:8000"
     environment:
@@ -41,7 +41,7 @@ services:
       POSTGRES_HOST: db
       POSTGRES_PORT: 5432
       AUTOGRADER_ENGINE: "${AUTOGRADER_ENGINE:-pytest}"
-      AUTOGRADER_RUNNER_IMAGE: edx-autograder-web:latest
+      AUTOGRADER_RUNNER_IMAGE: "${AUTOGRADER_RUNNER_IMAGE:-edx-autograder-web:latest}"
       AUTOGRADER_TMP_DIR: /tmp/autograder
       AUTOGRADER_TMP_DIR_HOST: "${AUTOGRADER_TMP_DIR_HOST:-/tmp/autograder}"
       AUTOGRADER_ALLOW_LOCAL_FALLBACK: "0"

@@ -1,0 +1,16 @@
+# Exercício USP. Edite este arquivo; o Pytest é gerado automaticamente.
+title = "Maior Elemento"
+type = "function"
+aliases = ["introcomp2024/maior_elemento"]
+function = "maior_elemento"
+
+[[groups]]
+name = "week_8_maior_elemento"
+description = "Testes para week_8_maior_elemento"
+weight = 1
+cases = [
+  { args = [[6, 2, 3]], expected = 6, description = "testando [6, 2, 3]; resposta = 6" },
+  { args = [[7, -7, 1, 5, 5, 7]], expected = 7, description = "testando [7, -7, 1, 5, 5, 7]; resposta = 7" },
+  { args = [[-90, -27, -12]], expected = -12, description = "testando [-90, -27, -12]; resposta = -12" },
+  { args = [[1]], expected = 1, description = "testando [1]; resposta = 1" },
+]

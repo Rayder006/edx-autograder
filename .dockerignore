@@ -23,3 +23,5 @@ db.sqlite3
 *.sqlite3-shm
 *.bundle
 erro.txt
+
+grader/runner_antigo.py

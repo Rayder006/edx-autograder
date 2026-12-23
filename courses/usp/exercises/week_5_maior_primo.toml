@@ -1,0 +1,17 @@
+# Exercício USP. Edite este arquivo; o Pytest é gerado automaticamente.
+title = "Maior Primo"
+type = "function"
+aliases = ["introcomp2024/maior_primo"]
+function = "maior_primo"
+
+[[groups]]
+name = "funcao_base"
+description = "Testando função maior_primo"
+weight = 1
+cases = [
+  { args = [100], expected = 97, description = "Checando maior primo até 100" },
+  { args = [101], expected = 101, description = "Checando maior primo até 101" },
+  { args = [102], expected = 101, description = "Checando maior primo até 102" },
+  { args = [35], expected = 31, description = "Checando maior primo até 35" },
+  { args = [961], expected = 953, description = "Checando maior primo até 961" },
+]

@@ -1,0 +1,13 @@
+# Exercício USP. Edite este arquivo; o Pytest é gerado automaticamente.
+title = "Retangulo Cheio"
+type = "script"
+aliases = ["introcomp2024/imprime_retangulo_cheio"]
+
+[[groups]]
+name = "week_7_retangulo_cheio"
+description = "Testes para week_7_retangulo_cheio"
+weight = 1
+cases = [
+  { input = "10\n3\n", expected = "##########\n##########\n##########", description = "testando retângulo 10x3" },
+  { input = "2\n2\n", expected = "##\n##", description = "testando retângulo 2x2" },
+]

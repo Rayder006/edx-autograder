@@ -1,9 +1,10 @@
 """Permissões e caminhos compartilhados pelos motores de avaliação."""
 import os
+from django.conf import settings
 
 
 def runner_user(directory, writable_directories=()):
-    user = os.environ.get('AUTOGRADER_CONTAINER_USER') or str(os.getuid())
+    user = settings.AUTOGRADER_CONTAINER_USER or str(os.getuid())
     parts = user.split(':')
     if len(parts) > 2 or not all(part.isdigit() for part in parts):
         raise ValueError('AUTOGRADER_CONTAINER_USER deve ser um UID numérico ou UID:GID.')
@@ -21,8 +22,8 @@ def runner_user(directory, writable_directories=()):
 
 def host_path(path):
     """O daemon Docker resolve bind mounts no host, não no container web."""
-    local_base = os.environ.get('AUTOGRADER_TMP_DIR')
-    host_base = os.environ.get('AUTOGRADER_TMP_DIR_HOST')
+    local_base = settings.AUTOGRADER_TMP_DIR
+    host_base = settings.AUTOGRADER_TMP_DIR_HOST
     if local_base and host_base:
         relative_path = os.path.relpath(path, local_base)
         if relative_path == '..' or relative_path.startswith('..' + os.sep):

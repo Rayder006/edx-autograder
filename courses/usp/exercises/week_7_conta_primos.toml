@@ -1,0 +1,16 @@
+# Exercício USP. Edite este arquivo; o Pytest é gerado automaticamente.
+title = "Conta Primos"
+type = "function"
+aliases = ["introcomp2024/conta_primos"]
+function = "n_primos"
+
+[[groups]]
+name = "week_7_conta_primos"
+description = "Testes para week_7_conta_primos"
+weight = 1
+cases = [
+  { args = [6], expected = 3, description = "Testando número de primos até 6" },
+  { args = [15], expected = 6, description = "Testando número de primos até 15" },
+  { args = [20], expected = 8, description = "Testando número de primos até 20" },
+  { args = [24], expected = 9, description = "Testando número de primos até 24" },
+]

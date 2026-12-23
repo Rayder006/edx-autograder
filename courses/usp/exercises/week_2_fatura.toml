@@ -1,0 +1,54 @@
+# Exercício USP. Edite este arquivo; o Pytest é gerado automaticamente.
+title = "Fatura"
+type = "script"
+aliases = []
+
+[[groups]]
+name = "conversao_numerica"
+description = "Verificando conversão numérica"
+weight = 0.4
+
+[[groups.cases]]
+input = "Foo Bar\n29\nFevereiro\n1.342,52\n"
+expected = """
+Olá, Foo Bar
+A sua fatura com vencimento em 29 de Fevereiro no valor de R$ 1.342,52 está fechada."""
+description = "Verificando conversão numérica"
+
+[[groups]]
+name = "dados_incluidos"
+description = "Checando se os dados pedidos foram incluídos na resposta"
+weight = 0.4
+
+[[groups.cases]]
+input = "John Doe\n31\nOutubro\n1,00\n"
+expected = """
+Olá, John Doe
+A sua fatura com vencimento em 31 de Outubro no valor de R$ 1,00 está fechada."""
+description = "Checando se os dados pedidos foram incluídos na resposta (John Doe)"
+
+[[groups.cases]]
+input = "Foo Bar\n29\nFevereiro\n1.342,52\n"
+expected = """
+Olá, Foo Bar
+A sua fatura com vencimento em 29 de Fevereiro no valor de R$ 1.342,52 está fechada."""
+description = "Checando se os dados pedidos foram incluídos na resposta (Foo Bar)"
+
+[[groups.cases]]
+input = "Pedro\n9\nJaneiro\n350,00\n"
+expected = """
+Olá, Pedro
+A sua fatura com vencimento em 9 de Janeiro no valor de R$ 350,00 está fechada."""
+description = "Checando se os dados pedidos foram incluídos na resposta (Pedro)"
+
+[[groups]]
+name = "formato_resposta"
+description = "Verificando se a resposta segue o formato pedido no enunciado"
+weight = 0.2
+
+[[groups.cases]]
+input = "Foo Bar\n29\nFevereiro\n1.342,52\n"
+expected = """
+Olá, Foo Bar
+A sua fatura com vencimento em 29 de Fevereiro no valor de R$ 1.342,52 está fechada."""
+description = "Verificando se a resposta segue o formato pedido no enunciado"

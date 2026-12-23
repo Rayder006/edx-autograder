@@ -1,0 +1,60 @@
+{% load static %}
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ exercise_name }} | Corretor</title>
+    <link rel="stylesheet" href="{% static 'usp/iframe.css' %}">
+    <script defer src="{% static 'usp/iframe.js' %}"></script>
+</head>
+<body>
+<main>
+    <h1>{{ exercise_name }}</h1>
+    {% if resultado %}
+    <section aria-label="Resultado da correção">
+        {% if resultado.sucesso != False %}
+            <p><strong>Nota desta tentativa: {{ nota_10 }} / 10</strong></p>
+            {% if total_count %}<p>Testes aprovados: {{ passou_count }} de {{ total_count }}.</p>{% endif %}
+        {% endif %}
+        {% if resultado.erro %}<p class="notice" role="alert">{{ resultado.erro }}</p>{% endif %}
+        {% if passback_failed %}
+            <p class="notice" role="alert">Sua nota foi salva. O edX ainda não confirmou o recebimento.</p>
+        {% endif %}
+        {% if can_retry_passback %}
+            <form method="post">
+                <input type="hidden" name="lti_token" value="{{ lti_token }}">
+                <input type="hidden" name="retry_passback" value="1">
+                <button>Reenviar nota ao EdX</button>
+            </form>
+        {% endif %}
+        {% if resultado.detalhes or resultado.baterias %}
+        <details>
+            <summary>Ver detalhes da correção</summary>
+            {% for bloco in resultado.baterias %}
+                <p>{{ bloco.descricao }} — {% if bloco.passou %}{{ bloco.peso_exibicao }}{% else %}0{% endif %} de {{ bloco.peso_exibicao }} pontos</p>
+            {% endfor %}
+            {% for caso in resultado.detalhes %}
+                <p><strong>{% if caso.passou %}Passou{% else %}Falhou{% endif %}</strong> · {{ caso.descricao }}{% if caso.peso_exibicao %} ({{ caso.peso_exibicao }} pts){% endif %}</p>
+                {% if not caso.passou and caso.feedback %}<pre>{{ caso.feedback }}</pre>{% endif %}
+            {% endfor %}
+        </details>
+        {% endif %}
+    </section>
+    <details{% if resultado.sucesso == False %} open{% endif %}>
+        <summary>Enviar novamente</summary>
+    {% endif %}
+        <form id="submit-form" method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <input type="hidden" name="lti_token" value="{{ lti_token }}">
+            <label for="code-editor">Código Python</label>
+            <textarea id="code-editor" name="custom_student_code" rows="5" spellcheck="false">{{ student_code }}</textarea>
+            <label for="code-file">Ou envie um arquivo .py no lugar do texto</label>
+            <input id="code-file" type="file" name="code_file" accept=".py">
+            <button type="submit">Enviar para correção</button>
+            <span role="status" id="submit-status"></span>
+        </form>
+    {% if resultado %}</details>{% endif %}
+</main>
+</body>
+</html>

@@ -1,0 +1,42 @@
+# Exercício USP. Edite este arquivo; o Pytest é gerado automaticamente.
+title = "Fizzbuzz"
+type = "script"
+aliases = ["introcomp2024/fizzbuzz"]
+
+[[groups]]
+name = "verdadeiro"
+description = "Checando casos verdadeiros"
+weight = 0.4
+cases = [
+  { input = "15\n", expected = "FizzBuzz", description = "Checando fizzbuzz - verdadeiro (15)" },
+  { input = "30\n", expected = "FizzBuzz", description = "Checando fizzbuzz - verdadeiro (30)" },
+  { input = "75\n", expected = "FizzBuzz", description = "Checando fizzbuzz - verdadeiro (75)" },
+]
+
+[[groups]]
+name = "falso"
+description = "Checando casos falsos"
+weight = 0.4
+cases = [
+  { input = "3\n", expected = "3", description = "Checando fizzbuzz - falso (3)" },
+  { input = "5\n", expected = "5", description = "Checando fizzbuzz - falso (5)" },
+  { input = "8\n", expected = "8", description = "Checando fizzbuzz - falso (8)" },
+]
+
+[[groups]]
+name = "zero_negativos"
+description = "Checando zero e negativos"
+weight = 0.2
+cases = [
+  { input = "0\n", expected = "FizzBuzz", description = "Checando zero e negativos (0)" },
+  { input = "-45\n", expected = "FizzBuzz", description = "Checando zero e negativos (-45)" },
+  { input = "-105\n", expected = "FizzBuzz", description = "Checando zero e negativos (-105)" },
+  { input = "-3\n", expected = "-3", description = "Checando zero e negativos (-3)" },
+  { input = "-5\n", expected = "-5", description = "Checando zero e negativos (-5)" },
+  { input = "-9\n", expected = "-9", description = "Checando zero e negativos (-9)" },
+  { input = "-14\n", expected = "-14", description = "Checando zero e negativos (-14)" },
+  { input = "-15\n", expected = "FizzBuzz", description = "Checando zero e negativos (-15)" },
+  { input = "-27\n", expected = "-27", description = "Checando zero e negativos (-27)" },
+  { input = "-35\n", expected = "-35", description = "Checando zero e negativos (-35)" },
+  { input = "-110\n", expected = "-110", description = "Checando zero e negativos (-110)" },
+]

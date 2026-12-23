@@ -1,0 +1,26 @@
+# Exercício USP. Edite este arquivo; o Pytest é gerado automaticamente.
+title = "Dezenas"
+type = "script"
+aliases = []
+
+[[groups]]
+name = "digito_dezenas"
+description = "Checando dígito das dezenas encontrado"
+weight = 0.8
+cases = [
+  { input = "12\n", expected = "O dígito das dezenas é 1", description = "Checando dígito das dezenas encontrado (12)" },
+  { input = "2342342\n", expected = "O dígito das dezenas é 4", description = "Checando dígito das dezenas encontrado (2342342)" },
+  { input = "3876482\n", expected = "O dígito das dezenas é 8", description = "Checando dígito das dezenas encontrado (3876482)" },
+  { input = "444\n", expected = "O dígito das dezenas é 4", description = "Checando dígito das dezenas encontrado (444)" },
+  { input = "577\n", expected = "O dígito das dezenas é 7", description = "Checando dígito das dezenas encontrado (577)" },
+  { input = "100\n", expected = "O dígito das dezenas é 0", description = "Checando dígito das dezenas encontrado (100)" },
+  { input = "1\n", expected = "O dígito das dezenas é 0", description = "Checando dígito das dezenas encontrado (1)" },
+]
+
+[[groups]]
+name = "mensagem_formato"
+description = "Checando se a mensagem completa está correta"
+weight = 0.2
+cases = [
+  { input = "1\n", expected = "O dígito das dezenas é 0", description = "Checando se a mensagem completa está correta" },
+]

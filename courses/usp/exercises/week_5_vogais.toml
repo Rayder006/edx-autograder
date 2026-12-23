@@ -1,0 +1,41 @@
+# Exercício USP. Edite este arquivo; o Pytest é gerado automaticamente.
+title = "Vogais"
+type = "function"
+aliases = ["introcomp2024/vogais"]
+function = "vogal"
+
+[[groups]]
+name = "vogais_minusculas"
+description = "Checando vogais minúsculas"
+weight = 0.3
+cases = [
+  { args = ["a"], expected = true, description = "Checando vogal minúscula (a)" },
+  { args = ["e"], expected = true, description = "Checando vogal minúscula (e)" },
+  { args = ["i"], expected = true, description = "Checando vogal minúscula (i)" },
+  { args = ["o"], expected = true, description = "Checando vogal minúscula (o)" },
+  { args = ["u"], expected = true, description = "Checando vogal minúscula (u)" },
+]
+
+[[groups]]
+name = "vogais_maiusculas"
+description = "Checando vogais maiúsculas"
+weight = 0.3
+cases = [
+  { args = ["A"], expected = true, description = "Checando vogal maiúscula (A)" },
+  { args = ["E"], expected = true, description = "Checando vogal maiúscula (E)" },
+  { args = ["I"], expected = true, description = "Checando vogal maiúscula (I)" },
+  { args = ["O"], expected = true, description = "Checando vogal maiúscula (O)" },
+  { args = ["U"], expected = true, description = "Checando vogal maiúscula (U)" },
+]
+
+[[groups]]
+name = "consoantes"
+description = "Checando consoantes"
+weight = 0.4
+cases = [
+  { args = ["b"], expected = false, description = "Checando consoante (b)" },
+  { args = ["x"], expected = false, description = "Checando consoante (x)" },
+  { args = ["Q"], expected = false, description = "Checando consoante (Q)" },
+  { args = ["F"], expected = false, description = "Checando consoante (F)" },
+  { args = ["t"], expected = false, description = "Checando consoante (t)" },
+]

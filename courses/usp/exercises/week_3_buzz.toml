@@ -1,0 +1,35 @@
+# Exercício USP. Edite este arquivo; o Pytest é gerado automaticamente.
+title = "Buzz"
+type = "script"
+aliases = ["introcomp2024/buzz"]
+
+[[groups]]
+name = "verdadeiro"
+description = "Checando casos verdadeiros"
+weight = 0.4
+cases = [
+  { input = "5\n", expected = "Buzz", description = "Checando buzz - verdadeiro (5)" },
+  { input = "10\n", expected = "Buzz", description = "Checando buzz - verdadeiro (10)" },
+  { input = "20\n", expected = "Buzz", description = "Checando buzz - verdadeiro (20)" },
+]
+
+[[groups]]
+name = "falso"
+description = "Checando casos falsos"
+weight = 0.4
+cases = [
+  { input = "3\n", expected = "3", description = "Checando buzz - falso (3)" },
+  { input = "4\n", expected = "4", description = "Checando buzz - falso (4)" },
+]
+
+[[groups]]
+name = "zero_negativos"
+description = "Checando zero e negativos"
+weight = 0.2
+cases = [
+  { input = "0\n", expected = "Buzz", description = "Checando zero e negativos (0)" },
+  { input = "-5\n", expected = "Buzz", description = "Checando zero e negativos (-5)" },
+  { input = "-3\n", expected = "-3", description = "Checando zero e negativos (-3)" },
+  { input = "-75\n", expected = "Buzz", description = "Checando zero e negativos (-75)" },
+  { input = "-49\n", expected = "-49", description = "Checando zero e negativos (-49)" },
+]

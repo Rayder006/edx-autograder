@@ -1,0 +1,14 @@
+# Exercício USP. Edite este arquivo; o Pytest é gerado automaticamente.
+title = "Inverte"
+type = "script"
+aliases = ["introcomp2024/inverte"]
+
+[[groups]]
+name = "week_8_inverte"
+description = "Testes para week_8_inverte"
+weight = 1
+cases = [
+  { input = "3\n7\n4\n0\n", expected = "4\n7\n3", description = "testando sequência: 3, 7, 4" },
+  { input = "3\n3\n5\n3\n10\n12\n0\n", expected = "12\n10\n3\n5\n3\n3", description = "testando sequência com itens repetidos: 3, 3, 5, 3, 10, 12" },
+  { input = "10\n0\n", expected = "10", description = "testando sequência com um único item: 10" },
+]

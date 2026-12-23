@@ -3,7 +3,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db.models import F
 
 from grader.models import Submissao
-from grader.views import _passback
+from grader.passback import passback
 
 
 class Command(BaseCommand):
@@ -30,7 +30,7 @@ class Command(BaseCommand):
             if options['dry_run']:
                 self.stdout.write(f'Submissão {submission.pk}: retorno de nota pendente.')
                 continue
-            if _passback(context, submission):
+            if passback(context, submission):
                 sent += 1
             else:
                 failed += 1

@@ -1,0 +1,17 @@
+# Exercício USP. Edite este arquivo; o Pytest é gerado automaticamente.
+title = "Maximo 3"
+type = "function"
+aliases = ["introcomp2024/maximo_3"]
+function = "maximo"
+
+[[groups]]
+name = "funcao_base"
+description = "Testando função maximo"
+weight = 1
+cases = [
+  { args = [0, 2, 4], expected = 4, description = "Checando máximo entre 0, 2 e 4" },
+  { args = [2, 6, -4], expected = 6, description = "Checando máximo entre 2, 6 e -4" },
+  { args = [4, 2, 1], expected = 4, description = "Checando máximo entre 4, 2 e 1" },
+  { args = [7, 7, 7], expected = 7, description = "Checando máximo entre 7, 7 e 7" },
+  { args = [100, 350, 1001], expected = 1001, description = "Checando máximo entre 100, 350 e 1001" },
+]

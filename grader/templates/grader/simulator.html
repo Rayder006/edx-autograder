@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <title>Simulador LTI — USP</title>
+    <style>
+        body { margin: 20px; background: #0b0f19; color: white; font-family: sans-serif; }
+        header { display: flex; align-items: center; gap: 20px; margin-bottom: 20px; }
+        iframe { width: 100%; height: 80vh; border: 1px solid #374151; }
+        select, button { padding: 10px; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Simulador LTI — USP</h1>
+        <select aria-label="Exercício" onchange="location.search = '?exercise=' + encodeURIComponent(this.value)">
+            {% for id, exercise in catalog.items %}
+            <option value="{{ id }}"{% if id == exercise_id %} selected{% endif %}>{{ exercise.title }}</option>
+            {% endfor %}
+        </select>
+        <button onclick="document.getElementById('ltiForm').submit()">Reabrir iframe</button>
+    </header>
+    <form id="ltiForm" action="{{ target_url }}" method="POST" target="ltiFrame">
+        {% for key, value in params.items %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+        <noscript><button type="submit">Abrir exercício</button></noscript>
+    </form>
+    <iframe name="ltiFrame" title="Corretor de exercícios"></iframe>
+    <script>document.getElementById('ltiForm').submit();</script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+# Exercício USP. Edite este arquivo; o Pytest é gerado automaticamente.
+title = "Fizzbuzz Funcao"
+type = "function"
+aliases = ["introcomp2024/fizzbuzz_funcao"]
+function = "fizzbuzz"
+
+[[groups]]
+name = "fizz"
+description = "Checando se Fizz é identificado"
+weight = 0.25
+cases = [
+  { args = [3], expected = "Fizz", description = "Checando se Fizz é identificado (3)" },
+  { args = [6], expected = "Fizz", description = "Checando se Fizz é identificado (6)" },
+  { args = [93], expected = "Fizz", description = "Checando se Fizz é identificado (93)" },
+]
+
+[[groups]]
+name = "buzz"
+description = "Checando se Buzz é identificado"
+weight = 0.25
+cases = [
+  { args = [5], expected = "Buzz", description = "Checando se Buzz é identificado (5)" },
+  { args = [10], expected = "Buzz", description = "Checando se Buzz é identificado (10)" },
+  { args = [230], expected = "Buzz", description = "Checando se Buzz é identificado (230)" },
+]
+
+[[groups]]
+name = "fizzbuzz"
+description = "Checando se FizzBuzz é identificado"
+weight = 0.25
+cases = [
+  { args = [15], expected = "FizzBuzz", description = "Checando se FizzBuzz é identificado (15)" },
+  { args = [225], expected = "FizzBuzz", description = "Checando se FizzBuzz é identificado (225)" },
+  { args = [12345], expected = "FizzBuzz", description = "Checando se FizzBuzz é identificado (12345)" },
+]
+
+[[groups]]
+name = "numerico"
+description = "Checando retorno numérico"
+weight = 0.25
+cases = [
+  { args = [23], expected = 23, description = "Checando retorno numérico (23)" },
+  { args = [101], expected = 101, description = "Checando retorno numérico (101)" },
+  { args = [7], expected = 7, description = "Checando retorno numérico (7)" },
+]

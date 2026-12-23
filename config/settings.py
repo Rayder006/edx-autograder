@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 
 from pathlib import Path
 import os
+from django.core.exceptions import ImproperlyConfigured
 
 from dotenv import load_dotenv
 
@@ -32,7 +33,6 @@ if not DEBUG and (
     not os.environ.get('DJANGO_SECRET_KEY')
     or SECRET_KEY == 'sua_chave_secreta_producao_aqui'
 ):
-    from django.core.exceptions import ImproperlyConfigured
     raise ImproperlyConfigured('Configure DJANGO_SECRET_KEY no .env para executar em produção.')
 
 # Configura hosts permitidos (padrão '*' se em debug para desenvolvimento rápido)
@@ -69,7 +69,7 @@ ROOT_URLCONF = 'config.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
+        'DIRS': [BASE_DIR / 'courses' / 'usp' / 'templates'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -86,35 +86,37 @@ WSGI_APPLICATION = 'config.wsgi.application'
 
 import dj_database_url
 
-POSTGRES_DB = os.environ.get('POSTGRES_DB')
-POSTGRES_USER = os.environ.get('POSTGRES_USER')
 
-if POSTGRES_DB or os.environ.get('DATABASE_URL'):
-    if os.environ.get('DATABASE_URL'):
-        DATABASES = {
-            'default': dj_database_url.config(conn_max_age=600, conn_health_checks=True)
-        }
-    else:
-        DATABASES = {
-            'default': {
-                'ENGINE': 'django.db.backends.postgresql',
-                'NAME': POSTGRES_DB,
-                'USER': POSTGRES_USER or 'postgres',
-                'PASSWORD': os.environ.get('POSTGRES_PASSWORD', 'postgres'),
-                'HOST': os.environ.get('POSTGRES_HOST', 'localhost'),
-                'PORT': os.environ.get('POSTGRES_PORT', '5432'),
-                'CONN_MAX_AGE': 600,
-                'CONN_HEALTH_CHECKS': True,
-            }
-        }
-else:
-    DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': os.environ.get('SQLITE_PATH', BASE_DIR / 'db.sqlite3'),
-            'OPTIONS': {'timeout': 20},
-        }
+def postgresql_database(environment):
+    url = environment.get('DATABASE_URL')
+    if url:
+        try:
+            database = dj_database_url.parse(url, conn_max_age=600, conn_health_checks=True)
+        except ValueError:
+            raise ImproperlyConfigured('DATABASE_URL inválida. Informe uma URL PostgreSQL.') from None
+        if database['ENGINE'] != 'django.db.backends.postgresql' or not database.get('NAME'):
+            raise ImproperlyConfigured('DATABASE_URL deve apontar para um banco PostgreSQL.')
+        return database
+    required = ('POSTGRES_DB', 'POSTGRES_USER', 'POSTGRES_PASSWORD')
+    missing = [name for name in required if not environment.get(name)]
+    if missing:
+        raise ImproperlyConfigured(
+            'PostgreSQL é obrigatório. Defina ' + ', '.join(missing)
+            + ' no .env ou configure DATABASE_URL com uma URL PostgreSQL.'
+        )
+    return {
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': environment['POSTGRES_DB'],
+        'USER': environment['POSTGRES_USER'],
+        'PASSWORD': environment['POSTGRES_PASSWORD'],
+        'HOST': environment.get('POSTGRES_HOST') or 'localhost',
+        'PORT': environment.get('POSTGRES_PORT') or '5432',
+        'CONN_MAX_AGE': 600,
+        'CONN_HEALTH_CHECKS': True,
     }
+
+
+DATABASES = {'default': postgresql_database(os.environ)}
 
 
 # Password validation
@@ -152,6 +154,7 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
 STATIC_URL = 'static/'
+STATICFILES_DIRS = [BASE_DIR / 'courses' / 'usp' / 'static']
 STATIC_ROOT = Path(os.environ.get('DJANGO_STATIC_ROOT', BASE_DIR / 'staticfiles'))
 STORAGES = {
     'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
@@ -167,3 +170,30 @@ USE_X_FORWARDED_HOST = True
 # Ensure cookies are only sent over HTTPS connections
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
+
+
+def env_bool(name, default=False):
+    return os.environ.get(name, str(default)).lower() in {'1', 'true', 'yes'}
+
+
+# Configuração da aplicação. O ambiente fornece valores; estes settings são a
+# interface consumida pelo código e podem ser sobrescritos por override_settings.
+AUTOGRADER_ENGINE = os.environ.get('AUTOGRADER_ENGINE', 'pytest')
+AUTOGRADER_EXERCISES_DIR = Path(os.environ.get(
+    'AUTOGRADER_EXERCISES_DIR', BASE_DIR / 'courses' / 'usp' / 'exercises',
+))
+AUTOGRADER_IFRAME_TEMPLATE = os.environ.get('AUTOGRADER_IFRAME_TEMPLATE', 'usp/iframe.html')
+AUTOGRADER_RUNNER_IMAGE = os.environ.get('AUTOGRADER_RUNNER_IMAGE', 'edx-autograder-web:latest')
+AUTOGRADER_TMP_DIR = os.environ.get('AUTOGRADER_TMP_DIR') or None
+AUTOGRADER_TMP_DIR_HOST = os.environ.get('AUTOGRADER_TMP_DIR_HOST') or None
+AUTOGRADER_CONTAINER_USER = os.environ.get('AUTOGRADER_CONTAINER_USER') or None
+AUTOGRADER_ALLOW_LOCAL_FALLBACK = env_bool('AUTOGRADER_ALLOW_LOCAL_FALLBACK')
+AUTOGRADER_MAX_CODE_BYTES = 256 * 1024
+LTI_CONSUMER_KEY = os.environ.get('LTI_CONSUMER_KEY', 'minha_chave_edx_usp' if DEBUG else '')
+LTI_SHARED_SECRET = os.environ.get('LTI_SHARED_SECRET', 'meu_segredo_super_seguro' if DEBUG else '')
+LTI_PASSPORTS = os.environ.get('LTI_PASSPORTS', '')
+LTI_DEBUG = env_bool('LTI_DEBUG')
+LTI_BYPASS_SIGNATURE_VERIFICATION = env_bool('LTI_BYPASS_SIGNATURE_VERIFICATION')
+LTI_PASSBACK_DRY_RUN = env_bool('LTI_PASSBACK_DRY_RUN')
+LTI_TOKEN_MAX_AGE = 3600
+LTI_NONCE_MAX_AGE = 90 * 60

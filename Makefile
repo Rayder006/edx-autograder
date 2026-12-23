@@ -1,4 +1,4 @@
-.PHONY: help init start venv install run test test-lti docker-start docker-status runner-build migrate collectstatic clean setup-env db-start db-stop db-logs db-shell web-start prod-init prod-stop prod-logs prod-status doctor
+.PHONY: help init start venv install run test test-lti docker-start docker-status runner-build migrate collectstatic clean setup-env check-env exercises-check db-start db-stop db-logs db-shell web-start prod-init prod-stop prod-logs prod-status doctor
 .NOTPARALLEL: init start prod-init
 
 # Binários do Ambiente Virtual
@@ -12,8 +12,8 @@ help:
 	@echo "======================================================================"
 	@echo "                     EDX-AUTOGRADER MAKEFILE                          "
 	@echo "======================================================================"
-	@echo "Desenvolvimento local (SQLite):"
-	@echo "  make init           - Inicializa o projeto (venv + dependências + banco)"
+	@echo "Desenvolvimento local (PostgreSQL no Docker):"
+	@echo "  make init           - Valida .env, cria venv, sobe PostgreSQL e prepara banco"
 	@echo "  make start          - Roda migrações e inicia o servidor Django"
 	@echo ""
 	@echo "Produção (PostgreSQL via Docker Compose):"
@@ -31,6 +31,7 @@ help:
 	@echo "  make run            - Inicia o servidor de desenvolvimento Django"
 	@echo "  make migrate        - Executa as migrações do banco de dados"
 	@echo "  make test           - Executa a suíte automatizada (Pytest + Django)"
+	@echo "  make exercises-check - Valida catálogo TOML, pesos e aliases da USP"
 	@echo "  make test-lti       - Envia uma submissão ao servidor local em execução"
 	@echo "  make runner-build   - Prepara a imagem de correção com Pytest"
 	@echo "  make doctor         - Verifica banco, Docker e correção real em produção"
@@ -41,14 +42,14 @@ help:
 	@echo "  make clean          - Limpa caches e arquivos temporários do Python"
 	@echo "======================================================================"
 
-init: install runner-build migrate collectstatic
+init: check-env install db-start exercises-check runner-build migrate collectstatic
 	@echo "======================================================================"
 	@echo " 🎉 Projeto inicializado com sucesso!"
 	@echo " Para iniciar o servidor local, execute:"
 	@echo "   make start"
 	@echo "======================================================================"
 
-start: runner-build migrate
+start: check-env db-start exercises-check runner-build migrate
 	@echo "Iniciando servidor de desenvolvimento Django..."
 	@$(PYTHON) manage.py runserver 8000
 
@@ -81,12 +82,12 @@ migrate:
 collectstatic:
 	@$(PYTHON) manage.py collectstatic --noinput
 
-test:
+test: check-env db-start
 	@$(PYTHON) -m pytest
 
 test-lti:
 	@echo "Iniciando teste de integração LTI..."
-	@$(PYTHON) test_lti.py
+	@$(PYTHON) tools/lti_smoke.py
 
 docker-start:
 	@if [ "$$(uname -s)" = "Darwin" ]; then open -a Docker; \
@@ -108,7 +109,12 @@ clean:
 # Produção (PostgreSQL via Docker Compose)
 # ---------------------------------------------------------------------------
 
-setup-env:
+setup-env: check-env
+
+exercises-check:
+	@$(PYTHON) manage.py check_exercises
+
+check-env:
 	@if [ ! -f "$(ENV_FILE)" ]; then \
 		echo "❌ Arquivo $(ENV_FILE) não encontrado."; \
 		echo "Crie-o manualmente a partir de .env.example e preencha os valores reais."; \

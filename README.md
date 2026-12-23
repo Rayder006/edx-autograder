@@ -2,7 +2,7 @@
 
 Corretor de exercícios Python integrado ao EdX por LTI 1.1. O EdX faz um POST assinado para abrir o formulário em um iframe. O aluno envia código ou um arquivo Python; o servidor executa os testes Pytest em um container isolado, salva o resultado e transmite a nota da última avaliação ao EdX pelo Basic Outcomes Service, mesmo quando ela diminui.
 
-São 32 exercícios. As especificações ficam em `exercises/test_<id>.py`, divididas em baterias com a regra de pontuação “tudo ou nada”: só ganha o peso de uma bateria quem passa em todos os seus casos. A nota interna vai de 0 a 10; o retorno LTI usa 0 a 1.
+São 32 exercícios da USP, definidos em `courses/usp/exercises/*.toml`. O corretor gera os testes Pytest em memória e os executa no sandbox. Cada exercício escolhe casos com pesos individuais ou grupos “tudo ou nada”. Os casos atuais da USP preservam as baterias e pesos anteriores. A nota interna vai de 0 a 10; o retorno LTI usa 0 a 1. PostgreSQL é obrigatório em produção, desenvolvimento e testes.
 
 ## Requisitos
 
@@ -58,7 +58,7 @@ Depois de configurar:
 make prod-init
 ```
 
-O comando constrói a imagem, inicia o PostgreSQL, aplica as migrações, coleta os arquivos estáticos e inicia o Gunicorn. Aguarda banco e web ficarem saudáveis e executa uma correção de diagnóstico real em Docker. Uma falha nessas etapas interrompe o comando com erro.
+O comando constrói a imagem, inicia o PostgreSQL, valida o catálogo TOML, aplica as migrações, coleta os arquivos estáticos e inicia o Gunicorn. Aguarda banco e web ficarem saudáveis e executa uma correção de diagnóstico real em Docker. Uma falha nessas etapas interrompe o comando com erro.
 
 Execute com o usuário normal do serviço, **sem `sudo make`**. O Make usa `tools/compose.sh` para descobrir UID/GID, acrescentar apenas o grupo necessário para acessar o socket e criar a pasta temporária antes de montá-la. O processo web e os avaliadores não rodam como root; a instalação de pacotes como root ocorre somente durante a construção da imagem. O PostgreSQL oficial administra as permissões do próprio volume.
 
@@ -93,7 +93,7 @@ Para comandos Compose adicionais, prefira o mesmo wrapper, que também respeita 
 ENV_FILE=/caminho/configuracao.env sh tools/compose.sh ps
 ```
 
-Se chamar `docker compose` diretamente, configure manualmente `AUTOGRADER_ENV_FILE`, `AUTOGRADER_WEB_UID`, `AUTOGRADER_WEB_GID` e `AUTOGRADER_DOCKER_GID` e prepare a pasta compartilhada. Os exemplos de importação abaixo usam o wrapper para evitar essa diferença.
+Se chamar `docker compose` diretamente, configure manualmente `AUTOGRADER_ENV_FILE`, `AUTOGRADER_WEB_UID`, `AUTOGRADER_WEB_GID` e `AUTOGRADER_DOCKER_GID` e prepare a pasta compartilhada. Os comandos de manutenção documentados usam o wrapper para evitar essa diferença.
 
 ### HTTPS e proxy reverso
 
@@ -135,35 +135,19 @@ As rotas antigas `/lti/introcomp2024/<exercicio>` continuam disponíveis com e s
 
 Faça backup do banco antes da atualização e mantenha a chave Django e as credenciais LTI existentes.
 
-Se a instalação já usa PostgreSQL, atualize o código e execute `make prod-init`. As migrações convertem relatórios JSON legados. Não apague o volume do banco.
+Esta reorganização não cria novas migrações nem renomeia identificadores de exercícios. Se você editou manualmente `tests.json`, `exercises/test_*.py` ou o template antigo na USP, guarde essas alterações e porte-as para os TOML/templates novos antes de atualizar; arquivos gerados antigos deixam de ser fonte da avaliação.
+
+Atualize o código e execute `make prod-init`. As migrações convertem relatórios JSON legados. Não apague o volume do banco.
 
 A migração `0005_latest_grade_only` remove a antiga coluna de maior nota e seu índice, preservando a última nota (`nota`), código, relatório, tentativas e contexto LTI. Retornos anteriormente confirmados com uma nota diferente da última ficam pendentes de reenvio. Faça backup antes de atualizar e não mantenha processos com código antigo gravando no banco migrado. Depois da atualização, uma nova submissão ou o comando `retry_lti_passbacks` transmite a última nota ao EdX.
 
-Se o Django já roda diretamente no Linux como UID 1005 ou outro usuário, esse modo continua suportado: execute `make init` para atualizar dependências, preparar a imagem e aplicar migrações, e reinicie o serviço web usado pela infraestrutura. Não é necessário passar a executar o próprio Django em Docker. Sem `POSTGRES_DB` nem `DATABASE_URL`, a instalação continua usando seu SQLite existente.
+Se o Django já roda diretamente no Linux como UID 1005 ou outro usuário, esse modo continua suportado com PostgreSQL: execute `make init` para atualizar dependências, iniciar o banco, preparar a imagem e aplicar migrações, e reinicie o serviço web usado pela infraestrutura. O próprio Django pode continuar no host. O importador do banco antigo foi retirado; arquivos de banco anteriores são preservados, mas não são lidos nem convertidos automaticamente.
 
-Trocar a configuração de SQLite para PostgreSQL cria um banco separado: isso não copia automaticamente os dados do SQLite. Para conservar alunos e submissões, existe uma importação explícita que abre a origem somente para leitura e exige que o destino ainda não contenha alunos ou submissões.
-
-Com a aplicação antiga parada, mantenha o acesso de alunos suspenso até terminar a importação e faça um backup consistente do SQLite:
-
-```bash
-sqlite3 db.sqlite3 ".backup 'legacy-backup.sqlite3'"
-```
-
-Depois de subir o PostgreSQL/web com o código novo, copie esse backup para o container:
-
-```bash
-sh tools/compose.sh cp legacy-backup.sqlite3 web:/tmp/legacy-backup.sqlite3
-sh tools/compose.sh exec -T web python manage.py import_legacy_sqlite --source /tmp/legacy-backup.sqlite3 --dry-run
-sh tools/compose.sh exec -T web python manage.py import_legacy_sqlite --source /tmp/legacy-backup.sqlite3
-```
-
-O primeiro comando de importação valida os dados e desfaz a transação; o segundo efetiva a importação. São preservados código, relatório, notas, tentativas disponíveis e datas. Essa operação importa os modelos do corretor, não usuários administrativos do Django. O backup original não é alterado. Se o destino já tiver alunos, a importação é recusada para impedir sobreposição de dados.
-
-As novas submissões são separadas por consumidor LTI, curso (`context_id`) e componente (`resource_link_id`), além de aluno/exercício. Registros antigos não continham esses identificadores: ficam preservados e são associados uma única vez ao primeiro contexto autenticado que reabrir aquele exercício para o aluno. Se o banco antigo reuniu vários cursos/componentes, não é possível reconstruir automaticamente a origem: confira essa associação antes de liberar acessos. A importação de um SQLite já atualizado conserva os contextos e estados de callback existentes.
+As novas submissões são separadas por consumidor LTI, curso (`context_id`) e componente (`resource_link_id`), além de aluno/exercício. Registros antigos não continham esses identificadores: ficam preservados e são associados uma única vez ao primeiro contexto autenticado que reabrir aquele exercício para o aluno. Se o banco antigo reuniu vários cursos/componentes, não é possível reconstruir automaticamente a origem: confira essa associação antes de liberar acessos.
 
 ## Desenvolvimento local
 
-Sem `.env` e sem variáveis de banco, o Django usa SQLite. O Docker continua necessário para avaliar código.
+Crie manualmente `.env` usando `.env.example` como referência e preencha as credenciais PostgreSQL e a chave Django. Para usar o simulador no host, defina `DJANGO_DEBUG=True`, `DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1` e `POSTGRES_HOST=localhost`. `POSTGRES_PORT` deve ser igual à porta publicada em `POSTGRES_PORT_HOST` (5432 por padrão). Preserve as credenciais de um volume PostgreSQL existente.
 
 ```bash
 make init
@@ -172,13 +156,9 @@ make start
 
 Se `python3` no Linux aponta a uma versão antiga, selecione explicitamente um Python 3.13+ já instalado: `make init HOST_PYTHON=python3.13`. O instalador falha sem anunciar sucesso caso esse interpretador ou o suporte a `venv` esteja ausente. Não substitua o Python da distribuição. Um ambiente virtual antigo deve ser preservado como backup e recriado com o interpretador correto; não o atualize com `sudo pip`.
 
-`make init` instala as dependências, prepara a imagem do corretor e aplica as migrações. `make start` atualiza a imagem, aplica migrações pendentes e inicia o servidor em `http://127.0.0.1:8000`.
+`make init` verifica `.env`, instala as dependências, inicia o PostgreSQL pelo Compose, valida o catálogo, prepara a imagem de correção e aplica as migrações. `make start` garante que o banco está ativo, atualiza a imagem, aplica migrações pendentes e inicia o servidor em `http://127.0.0.1:8000`. Neste modo, apenas o banco e os avaliadores rodam no Docker; o Django usa o venv no host. Para iniciar também a aplicação web em contêiner, use `make prod-init`.
 
-Se já existir `.env`, o Django o carrega automaticamente sem sobrescrever variáveis exportadas pelo processo. Para selecionar SQLite e modo de desenvolvimento apesar de uma configuração PostgreSQL no arquivo:
-
-```bash
-POSTGRES_DB= DATABASE_URL= DJANGO_DEBUG=True make start
-```
+O Django carrega `.env` sem sobrescrever variáveis exportadas pelo processo. Sem `DATABASE_URL`, exige `POSTGRES_DB`, `POSTGRES_USER` e `POSTGRES_PASSWORD`. A ausência dessas configurações interrompe a inicialização com uma mensagem indicando os campos faltantes; não há banco alternativo automático.
 
 O simulador visual está em:
 
@@ -186,7 +166,7 @@ O simulador visual está em:
 http://127.0.0.1:8000/lti/test-launcher/
 ```
 
-Escolha um exercício, escreva código ou carregue um arquivo `.py` em UTF-8. O editor também funciona em modo texto quando a biblioteca visual externa não está disponível. A rota do simulador responde 404 com `DJANGO_DEBUG=False`.
+Escolha um exercício, escreva código ou carregue um arquivo `.py` em UTF-8. Se houver texto e um arquivo selecionado, o corretor usa o arquivo. A rota do simulador responde 404 com `DJANGO_DEBUG=False`.
 
 `make test-lti` envia uma solução válida de fatorial ao servidor local. O script carrega as credenciais do `.env` e usa um aluno de teste novo. Para apontar a outro endereço, defina `AUTOGRADER_TEST_URL`. Um callback de teste só é enviado se `AUTOGRADER_TEST_OUTCOME_URL` estiver configurado.
 
@@ -199,13 +179,13 @@ make test
 # equivalente:
 venv/bin/python -m pytest
 
-# Alternativa com o test runner do Django:
-venv/bin/python manage.py test grader
 ```
 
-A suíte inclui autenticação LTI, passback XML/OAuth, formulário, upload, última nota, novas submissões após nota 10, feedback legível, retransmissão de nota, erros de infraestrutura, migração de banco e execução real em Docker. Com PostgreSQL configurado, também verifica concorrência de submissões. O banco de teste é separado do banco da aplicação; o usuário de teste PostgreSQL precisa poder criar bancos.
+Use Pytest para executar a suíte: ele aplica também as fixtures de ambiente em `tests/conftest.py`.
 
-As especificações em `exercises/` são executadas pelo corretor junto de cada solução, e não devem ser coletadas diretamente pela suíte da aplicação. `pytest.ini` configura essa separação.
+A suíte inclui autenticação LTI, passback XML/OAuth, formulário, upload, última nota, novas submissões após nota 10, feedback legível, retransmissão de nota, erros de infraestrutura, migração de banco e execução real em Docker. A concorrência de submissões é sempre verificada no PostgreSQL. O banco de teste é separado do banco da aplicação e normalmente se chama `test_<POSTGRES_DB>`; o usuário de teste PostgreSQL precisa poder criar bancos. `make test` verifica `.env` e inicia o banco antes da suíte. Não execute testes usando credenciais de produção.
+
+A suíte fica em `tests/`: LTI/callback, contextos, submissões, persistência, instalação, catálogo, interface e avaliação. Os exercícios TOML são dados, não módulos coletados pela suíte. O Pytest de cada aluno é gerado somente no diretório temporário da avaliação. `tests/fixtures/usp_baseline.json` registra os hashes dos 32 Pytests anteriores para conferir que a conversão preservou casos e pesos.
 
 Com o material original do curso disponível localmente, também é possível verificar os 32 exercícios com suas soluções de referência:
 
@@ -258,32 +238,149 @@ No modo host, execute também `venv/bin/python manage.py check_autograder` antes
 
 ### Checklist para a infraestrutura
 
-- Backup consistente do banco e credenciais originais preservadas; migração/importação terminada antes de permitir alunos.
+- Backup consistente do banco e credenciais originais preservadas; migrações terminadas antes de permitir alunos.
 - Usuário do serviço com acesso autorizado ao Docker, pasta compartilhada gravável e `make prod-init`/diagnóstico sem erros.
 - TLS válido, DNS/IP corretos, proxy preservando URL/cabeçalhos e iframe permitido no EdX.
 - Relógios sincronizados e saída HTTPS liberada para o callback; componente EdX configurado para receber notas.
 - Disco disponível para banco, logs e imagens. Monitore/rotacione logs; nunca remova volumes do PostgreSQL para liberar espaço sem backup.
 - Uma submissão real de homologação no EdX deve confirmar a nota na plataforma. Testes locais não validam firewall, TLS, prazos ou credenciais da USP.
 
-Logs detalhados de LTI ficam desligados. `LTI_DEBUG=1` os habilita durante uma investigação; desligue depois, pois contêm dados da integração. Os atalhos de diagnóstico de assinatura/nota ficam limitados ao modo de desenvolvimento.
+Logs de diagnóstico LTI ficam desligados. `LTI_DEBUG=1` registra status do launch/callback sem imprimir segredo, token, XML completo ou código do aluno; desligue depois da investigação. Os atalhos de diagnóstico de assinatura/nota ficam limitados ao modo de desenvolvimento.
 
-## Manutenção das especificações
+## Estrutura e configuração da versão USP
 
-O motor Pytest usa `exercises/test_<id>.py` como fonte de testes. O `tests.json` permanece como catálogo/metadados e para o motor legado.
-
-O conversor não tem caminhos específicos do computador do desenvolvedor e, por padrão, apenas verifica divergências:
-
-```bash
-venv/bin/python tools/convert_json_to_pytest.py --check
+```text
+config/settings.py           interface de configuração da aplicação Django
+grader/                     HTTP, LTI, callback, persistência e execução
+  legacy/                   motor anterior, selecionado explicitamente
+  management/commands/      diagnóstico, catálogo e reenvio
+courses/usp/
+  exercises/*.toml           única fonte editável dos 32 exercícios
+  templates/usp/iframe.html  HTML usado pela USP
+  static/usp/iframe.css      aparência do iframe
+  static/usp/iframe.js       editor/upload e interações
+tests/                      testes do sistema; support/ contém o LMS simulado
+tools/                      wrapper Compose e ferramentas de diagnóstico/referências
 ```
 
-Quando a intenção for migrar ou sincronizar casos vindos do JSON:
+O arquivo `.env` fornece os valores da instalação; `config/settings.py` os lê uma vez na inicialização e expõe os settings consumidos pelo código. Variáveis exportadas pelo processo têm prioridade sobre `.env`. Depois de mudar configuração, reinicie a aplicação; no Compose, execute novamente `make prod-init`. Alterar apenas uma definição TOML não exige editar URLs nem reiniciar os workers no modo host. No Compose, os arquivos pertencem à imagem: reconstrua com `make prod-init` para distribuir alterações.
 
-```bash
-venv/bin/python tools/convert_json_to_pytest.py --write
+Na instalação normal, Nelson precisa editar apenas `.env`; não é obrigatório alterar `settings.py`. Os defaults de limites e caminhos da USP ficam em settings. Para personalizações via código, edite os settings correspondentes; não copie leituras de ambiente para views, runners ou comandos. Portas, volumes e identidades dos contêineres são consumidos pelo Compose antes do Django e permanecem em `docker-compose.yml`/`tools/compose.sh`.
+
+### Inventário de configuração
+
+| Valor | Onde é definido / lido | Finalidade e padrão |
+| --- | --- | --- |
+| `DJANGO_SECRET_KEY` | `.env` → `SECRET_KEY` | Obrigatório em produção; preserve a chave existente. |
+| `DJANGO_DEBUG` | `.env` → `DEBUG` | `False` em produção; `True` somente no desenvolvimento. |
+| `DJANGO_ALLOWED_HOSTS` | `.env` → `ALLOWED_HOSTS` | Domínios/IPs separados por vírgulas, sem protocolo ou porta. |
+| `POSTGRES_DB` / `POSTGRES_USER` / `POSTGRES_PASSWORD` | `.env` → Compose e `DATABASES` | Credenciais do PostgreSQL; mantenha os valores do volume existente. |
+| `POSTGRES_HOST` / `POSTGRES_PORT` | `.env` → `DATABASES` | No host: `localhost` e porta publicada. Compose força `db:5432`. |
+| `POSTGRES_PORT_HOST` | `.env` → Compose | Porta publicada em 127.0.0.1; padrão `5432`. |
+| `DATABASE_URL` | Ambiente → `DATABASES` | URL exclusivamente PostgreSQL; tem prioridade sobre as variáveis individuais. Deixe ausente no fluxo padrão documentado. |
+| `LTI_PASSPORTS` | `.env` → setting de mesmo nome | Par, passaporte EdX ou JSON documentados acima. Aceita também dicionário se definido em settings. |
+| `LTI_CONSUMER_KEY` / `LTI_SHARED_SECRET` | `.env` → settings | Alternativa de um único par. Defaults de exemplo existem somente com DEBUG. |
+| `AUTOGRADER_ENGINE` | `.env` → setting | `pytest` (padrão) ou `docker` (compatibilidade explícita). Ambos usam o catálogo TOML. |
+| `AUTOGRADER_EXERCISES_DIR` | Ambiente → setting | Padrão absoluto: `BASE_DIR/courses/usp/exercises`. No container, use um caminho existente na imagem. |
+| `AUTOGRADER_IFRAME_TEMPLATE` | Ambiente → setting | Padrão `usp/iframe.html`, relativo ao carregador Django; nunca é escolhido por dados do aluno. |
+| `AUTOGRADER_RUNNER_IMAGE` | Ambiente/Compose → setting | Padrão `edx-autograder-web:latest`; imagem previamente construída com Pytest. |
+| `AUTOGRADER_TMP_DIR_HOST` | `.env` → Compose e setting | Diretório exclusivo do usuário no host; padrão do Compose `/tmp/autograder`. |
+| `AUTOGRADER_TMP_DIR` | Ambiente/Compose → setting | Pasta vista pelo Django; Compose usa `/tmp/autograder`. No host, pode ficar ausente para usar o temporário do sistema. |
+| `AUTOGRADER_CONTAINER_USER` | Ambiente → setting | Opcional, UID ou UID:GID; padrão é o UID do processo Django. Não fixe 1000/1005 sem necessidade. |
+| `AUTOGRADER_WEB_PORT` | `.env` → Compose | Porta web publicada; padrão `8000`. |
+| `AUTOGRADER_WEB_UID` / `AUTOGRADER_WEB_GID` | Wrapper → Compose | Descobertos com `id`; execute como o usuário do serviço. |
+| `AUTOGRADER_DOCKER_SOCKET` / `AUTOGRADER_DOCKER_GID` | Ambiente/wrapper → Compose | Socket e seu grupo; socket padrão `/var/run/docker.sock`, grupo descoberto automaticamente. |
+| `DJANGO_STATIC_ROOT` | Ambiente → `STATIC_ROOT` | Default host: `staticfiles/`; imagem: `/tmp/autograder-static`. Deve ser gravável pelo serviço. |
+| `LTI_DEBUG` | Ambiente → setting | `0` por padrão; `1` para logs de diagnóstico. |
+| `LTI_PASSBACK_DRY_RUN` / `LTI_BYPASS_SIGNATURE_VERIFICATION` | Ambiente → settings | Flags de diagnóstico, desativadas; só têm efeito com DEBUG=True. |
+| `AUTOGRADER_ALLOW_LOCAL_FALLBACK` | Ambiente → setting | Desativado. Só com DEBUG=True; Compose força `0`. |
+| `REQUESTS_CA_BUNDLE` / `HTTPS_PROXY` / `HTTP_PROXY` / `NO_PROXY` | Ambiente → Requests | CA e proxy de saída do callback; arquivo de CA precisa existir no contêiner. |
+| `ENV_FILE` | Make/wrapper | Caminho do arquivo de ambiente; padrão `.env`. Não seleciona outro arquivo para Django nativo: neste modo, exporte as variáveis ou use `.env` na raiz. |
+| `AUTOGRADER_ENV_FILE` | Wrapper → Compose | Caminho absoluto de env_file; calculado automaticamente. |
+| `COMPOSE_PROJECT_NAME` | Ambiente → Compose | Opcional; preserve o nome da instalação para continuar usando o volume existente. |
+| `HOST_PYTHON` | Make | Interpretador para criar o venv; padrão `python3`, mínimo 3.13. |
+| `AUTOGRADER_TEST_URL` / `AUTOGRADER_TEST_OUTCOME_URL` / `AUTOGRADER_TEST_SOURCEDID` | Ambiente → `tools/lti_smoke.py` | Destinos/identificador opcionais do teste manual; não afetam submissões dos alunos. |
+
+Os settings `AUTOGRADER_MAX_CODE_BYTES=262144`, `LTI_TOKEN_MAX_AGE=3600` e `LTI_NONCE_MAX_AGE=5400` são definidos diretamente em `settings.py`. Recursos da sandbox continuam fixados no runner (128 MB, 64 PIDs, uma CPU e limite total de 30 segundos). Não existem limites individuais por exercício nesta entrega.
+
+### Procedimento de atualização para Nelson
+
+1. Suspenda novas submissões e faça backup consistente. Use `sh tools/compose.sh exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB"' > backup-autograder.sql`. Confira o arquivo produzido.
+2. Guarde alterações locais de exercícios/templates, preserve `.env`, o nome do projeto Compose e as credenciais. Não substitua `.env` pela versão de exemplo.
+3. Atualize o código com `git pull --ff-only`. Se houver conflito, resolva-o antes de iniciar serviços. Adaptações particulares dos arquivos antigos precisam ser portadas para TOML/HTML novos.
+4. Compare seu `.env` ao inventário acima. Esta etapa mantém os nomes das variáveis existentes e tem defaults para os caminhos novos.
+5. Execute `make prod-init` com o mesmo usuário da instalação. Isso reconstrói a imagem, valida o catálogo, aplica migrações pendentes, coleta estáticos e verifica web/banco/avaliação.
+6. Execute `make prod-status` e `make doctor`. Reabra um exercício no EdX e faça uma submissão de homologação antes de liberar os alunos. Se o LMS estiver indisponível, use a recuperação de callbacks documentada acima.
+
+No modo Django nativo, use `make init HOST_PYTHON=python3.13`, depois `venv/bin/python manage.py check_autograder` e reinicie o serviço Gunicorn existente na infraestrutura. Não use runserver como servidor de produção. O comando `setup-env` continua compatível e apenas valida a existência do arquivo; `make check-env` é seu nome explícito.
+
+## Cadastrar e manter exercícios
+
+TOML foi escolhido por oferecer comentários, strings com várias linhas e um parser incluído no Python 3.13. YAML exigiria outra dependência; CSV não representa bem grupos, argumentos e saídas com várias linhas. O catálogo é validado sem importar testes ou executar código de aluno.
+
+Crie `courses/usp/exercises/dobro.toml`:
+
+```toml
+title = "Dobro"
+type = "script"
+aliases = ["introcomp2024/dobro"] # opcional; não precisa alterar urls.py
+
+cases = [
+  { input = "2\n", expected = "4\n", weight = 0.4 },
+  { input = "5\n", expected = "10\n", weight = 0.6 },
+]
 ```
 
-Essa última operação regenera as especificações; revise o diff antes do commit, especialmente se algum teste Pytest foi editado manualmente.
+Cada caso recebe seu próprio peso: se apenas o primeiro passar, a nota será 4/10. Com um único caso, o peso pode ser omitido e vale 1. A soma dos pesos precisa ser 1. Resultados continuam sendo comparados pelo validador de saída existente, que respeita sinais e palavras, tolerando as diferenças já previstas de apresentação.
 
-Para carga maior de alunos simultâneos, uma fila de correções e retransmissão de notas pode ser adicionada futuramente. O fluxo atual permanece síncrono.
+Para grupos tudo ou nada, use `groups` **em vez de** `cases` no nível superior:
+
+```toml
+title = "Máximo"
+type = "function"
+function = "maximo"
+
+[[groups]]
+name = "positivos"
+description = "Máximo entre positivos"
+weight = 0.8
+cases = [
+  { args = [2, 4], expected = 4 },
+  { args = [9, 3], expected = 9 },
+]
+
+[[groups]]
+name = "negativos"
+weight = 0.2
+cases = [{ args = [-2, -4], expected = -2 }]
+```
+
+O primeiro grupo ganha 8 pontos somente se seus dois testes passarem; o segundo ganha 2. Não coloque pesos nos casos internos dos grupos. Um grupo de um caso equivale a um caso pontuado individualmente. O peso de um único grupo também pode ser omitido. Para funções, `expected_none = true` representa retorno esperado None; não o combine com `expected`.
+
+Para entradas extensas, TOML permite `[[groups.cases]]` e strings `"""` com quebras de linha reais. Há exemplos de programa e função nos próprios exercícios da USP. O nome do arquivo é o identificador permanente: renomeá-lo muda a identidade do exercício no banco/EdX. Títulos podem ser alterados livremente.
+
+Valide e visualize o Pytest gerado:
+
+```bash
+make exercises-check
+venv/bin/python manage.py check_exercises --exercise dobro --show
+# Em produção:
+sh tools/compose.sh exec -T web python manage.py check_exercises
+```
+
+A validação não abre conexão com o banco, não usa Docker e não grava arquivos gerados; a configuração PostgreSQL continua obrigatória para carregar o Django. Para corrigir, o sistema cria `test_spec.py` e copia o plugin de `grader/pytest_plugin.py` apenas para a pasta temporária. Os identificadores da USP e seus gabaritos/pesos foram preservados; não há mais `tests.json` nem arquivos Pytest duplicados no repositório. O motor legado permanece em `grader/legacy/`, consumindo o mesmo catálogo normalizado.
+
+A URL nova é `/lti/exercises/dobro/`, também aceita sem barra. Os aliases continuam sob `/lti/`; por exemplo `/lti/introcomp2024/dobro`. As URLs antigas da USP e o endpoint `/lti/avaliacao/` com `exercise` ou `custom_exercise_id` continuam válidos. Não edite `urls.py` para adicionar exercícios. Aliases precisam ser únicos e não podem ocupar caminhos reservados (`avaliacao`, `exercises`, `test-launcher`) nem conter `..`, query string ou barra final.
+
+## Personalizar o iframe da USP
+
+Edite `courses/usp/templates/usp/iframe.html` e os arquivos `courses/usp/static/usp/iframe.css`/`iframe.js`. O HTML usa o carregador Django e a tag `static`; não há etapa de compilação de frontend. Para uma página alternativa, crie outro template sob `courses/usp/templates/` e defina seu nome relativo em `AUTOGRADER_IFRAME_TEMPLATE`.
+
+Contrato do formulário: `method="POST"`, mesmo endpoint de launch como destino (a ausência de action preserva isso), `enctype="multipart/form-data"` para upload, token oculto `lti_token` e código `custom_student_code`, ou arquivo `code_file`. Um formulário separado com `retry_passback=1` e o token retransmite a nota sem reavaliar.
+
+O contexto oferece `exercise_id`, `exercise_name`, `student_code`, `lti_token`, `resultado`, `nota_10`, `passou_count`, `total_count`, `passback_failed` e `can_retry_passback`. Os testes individuais têm `feedback`; as baterias têm `peso_exibicao`. Preserve o escape automático do Django: não use `safe` no código/feedback do aluno.
+
+O formulário, o upload e os detalhes expansíveis funcionam sem JavaScript. O script local indica que a correção está em andamento. O resultado mostra a nota da tentativa e permite abrir os detalhes ou enviar novamente. No Studio, comece com um iframe de 320 px de altura e confira na largura real do curso. Ao abrir detalhes longos, deixe o aluno rolar a janela. Alterações nos estáticos em Compose exigem reconstrução/coleta via `make prod-init`.
+
+Para carga maior de alunos simultâneos, fila de correções e retransmissão automática podem ser adicionadas futuramente. O fluxo desta versão continua síncrono.
 

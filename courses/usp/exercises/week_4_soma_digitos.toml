@@ -1,0 +1,17 @@
+# Exercício USP. Edite este arquivo; o Pytest é gerado automaticamente.
+title = "Soma Digitos"
+type = "script"
+aliases = ["introcomp2024/soma_digitos"]
+
+[[groups]]
+name = "soma_digitos"
+description = "Checando soma dos dígitos"
+weight = 1
+cases = [
+  { input = "0\n", expected = "0", description = "Checando soma dos dígitos (0)" },
+  { input = "111\n", expected = "3", description = "Checando soma dos dígitos (111)" },
+  { input = "4\n", expected = "4", description = "Checando soma dos dígitos (4)" },
+  { input = "54\n", expected = "9", description = "Checando soma dos dígitos (54)" },
+  { input = "200000\n", expected = "2", description = "Checando soma dos dígitos (200000)" },
+  { input = "733432134\n", expected = "30", description = "Checando soma dos dígitos (733432134)" },
+]

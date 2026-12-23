@@ -1,0 +1,38 @@
+# Exercício USP. Edite este arquivo; o Pytest é gerado automaticamente.
+title = "Fizz"
+type = "script"
+aliases = ["introcomp2024/fizz"]
+
+[[groups]]
+name = "verdadeiro"
+description = "Checando casos verdadeiros"
+weight = 0.4
+cases = [
+  { input = "3\n", expected = "Fizz", description = "Checando fizz - verdadeiro (3)" },
+  { input = "6\n", expected = "Fizz", description = "Checando fizz - verdadeiro (6)" },
+  { input = "99\n", expected = "Fizz", description = "Checando fizz - verdadeiro (99)" },
+  { input = "324\n", expected = "Fizz", description = "Checando fizz - verdadeiro (324)" },
+]
+
+[[groups]]
+name = "falso"
+description = "Checando casos falsos"
+weight = 0.4
+cases = [
+  { input = "1\n", expected = "1", description = "Checando fizz - falso (1)" },
+  { input = "2\n", expected = "2", description = "Checando fizz - falso (2)" },
+  { input = "7\n", expected = "7", description = "Checando fizz - falso (7)" },
+  { input = "98\n", expected = "98", description = "Checando fizz - falso (98)" },
+  { input = "101\n", expected = "101", description = "Checando fizz - falso (101)" },
+  { input = "332\n", expected = "332", description = "Checando fizz - falso (332)" },
+]
+
+[[groups]]
+name = "zero_negativos"
+description = "Checando zero e negativos"
+weight = 0.2
+cases = [
+  { input = "0\n", expected = "Fizz", description = "Checando fizz - zero (0)" },
+  { input = "-3\n", expected = "Fizz", description = "Checando fizz - negativo múltiplo (-3)" },
+  { input = "-1\n", expected = "-1", description = "Checando fizz - negativo não-múltiplo (-1)" },
+]

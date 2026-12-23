@@ -1,0 +1,95 @@
+# Exercício USP. Edite este arquivo; o Pytest é gerado automaticamente.
+title = "Primalidade"
+type = "script"
+aliases = ["introcomp2024/primalidade"]
+
+[[groups]]
+name = "primos_pequenos"
+description = "Testando primos pequenos"
+weight = 0.15
+cases = [
+  { input = "2\n", expected = "primo", description = "Testando primos pequenos (2)" },
+  { input = "3\n", expected = "primo", description = "Testando primos pequenos (3)" },
+  { input = "5\n", expected = "primo", description = "Testando primos pequenos (5)" },
+  { input = "7\n", expected = "primo", description = "Testando primos pequenos (7)" },
+  { input = "11\n", expected = "primo", description = "Testando primos pequenos (11)" },
+  { input = "13\n", expected = "primo", description = "Testando primos pequenos (13)" },
+  { input = "17\n", expected = "primo", description = "Testando primos pequenos (17)" },
+  { input = "19\n", expected = "primo", description = "Testando primos pequenos (19)" },
+  { input = "23\n", expected = "primo", description = "Testando primos pequenos (23)" },
+  { input = "29\n", expected = "primo", description = "Testando primos pequenos (29)" },
+  { input = "31\n", expected = "primo", description = "Testando primos pequenos (31)" },
+  { input = "37\n", expected = "primo", description = "Testando primos pequenos (37)" },
+  { input = "41\n", expected = "primo", description = "Testando primos pequenos (41)" },
+  { input = "43\n", expected = "primo", description = "Testando primos pequenos (43)" },
+  { input = "47\n", expected = "primo", description = "Testando primos pequenos (47)" },
+  { input = "53\n", expected = "primo", description = "Testando primos pequenos (53)" },
+  { input = "59\n", expected = "primo", description = "Testando primos pequenos (59)" },
+  { input = "61\n", expected = "primo", description = "Testando primos pequenos (61)" },
+  { input = "67\n", expected = "primo", description = "Testando primos pequenos (67)" },
+  { input = "71\n", expected = "primo", description = "Testando primos pequenos (71)" },
+  { input = "73\n", expected = "primo", description = "Testando primos pequenos (73)" },
+  { input = "79\n", expected = "primo", description = "Testando primos pequenos (79)" },
+  { input = "83\n", expected = "primo", description = "Testando primos pequenos (83)" },
+  { input = "89\n", expected = "primo", description = "Testando primos pequenos (89)" },
+  { input = "97\n", expected = "primo", description = "Testando primos pequenos (97)" },
+  { input = "101\n", expected = "primo", description = "Testando primos pequenos (101)" },
+]
+
+[[groups]]
+name = "nao_primos_pequenos"
+description = "Testando não-primos pequenos"
+weight = 0.15
+cases = [
+  { input = "4\n", expected = "não primo", description = "Testando não-primos pequenos (4)" },
+  { input = "6\n", expected = "não primo", description = "Testando não-primos pequenos (6)" },
+  { input = "8\n", expected = "não primo", description = "Testando não-primos pequenos (8)" },
+  { input = "9\n", expected = "não primo", description = "Testando não-primos pequenos (9)" },
+  { input = "10\n", expected = "não primo", description = "Testando não-primos pequenos (10)" },
+  { input = "14\n", expected = "não primo", description = "Testando não-primos pequenos (14)" },
+  { input = "15\n", expected = "não primo", description = "Testando não-primos pequenos (15)" },
+  { input = "18\n", expected = "não primo", description = "Testando não-primos pequenos (18)" },
+  { input = "20\n", expected = "não primo", description = "Testando não-primos pequenos (20)" },
+  { input = "21\n", expected = "não primo", description = "Testando não-primos pequenos (21)" },
+  { input = "25\n", expected = "não primo", description = "Testando não-primos pequenos (25)" },
+  { input = "27\n", expected = "não primo", description = "Testando não-primos pequenos (27)" },
+  { input = "33\n", expected = "não primo", description = "Testando não-primos pequenos (33)" },
+  { input = "49\n", expected = "não primo", description = "Testando não-primos pequenos (49)" },
+  { input = "51\n", expected = "não primo", description = "Testando não-primos pequenos (51)" },
+  { input = "65\n", expected = "não primo", description = "Testando não-primos pequenos (65)" },
+  { input = "77\n", expected = "não primo", description = "Testando não-primos pequenos (77)" },
+  { input = "100\n", expected = "não primo", description = "Testando não-primos pequenos (100)" },
+]
+
+[[groups]]
+name = "primos_diversos"
+description = "Testando primos diversos"
+weight = 0.35
+cases = [
+  { input = "359\n", expected = "primo", description = "Testando primos diversos (359)" },
+  { input = "7451\n", expected = "primo", description = "Testando primos diversos (7451)" },
+  { input = "87874301\n", expected = "primo", description = "Testando primos diversos (87874301)" },
+  { input = "734479\n", expected = "primo", description = "Testando primos diversos (734479)" },
+  { input = "43711\n", expected = "primo", description = "Testando primos diversos (43711)" },
+  { input = "9887\n", expected = "primo", description = "Testando primos diversos (9887)" },
+  { input = "64327\n", expected = "primo", description = "Testando primos diversos (64327)" },
+  { input = "854123\n", expected = "primo", description = "Testando primos diversos (854123)" },
+  { input = "3546161\n", expected = "primo", description = "Testando primos diversos (3546161)" },
+]
+
+[[groups]]
+name = "nao_primos_diversos"
+description = "Testando não-primos diversos"
+weight = 0.35
+cases = [
+  { input = "85043527\n", expected = "não primo", description = "Testando não-primos diversos (85043527)" },
+  { input = "377\n", expected = "não primo", description = "Testando não-primos diversos (377)" },
+  { input = "7447\n", expected = "não primo", description = "Testando não-primos diversos (7447)" },
+  { input = "714391\n", expected = "não primo", description = "Testando não-primos diversos (714391)" },
+  { input = "41613\n", expected = "não primo", description = "Testando não-primos diversos (41613)" },
+  { input = "9773\n", expected = "não primo", description = "Testando não-primos diversos (9773)" },
+  { input = "63363\n", expected = "não primo", description = "Testando não-primos diversos (63363)" },
+  { input = "361\n", expected = "não primo", description = "Testando não-primos diversos (361)" },
+  { input = "3488699\n", expected = "não primo", description = "Testando não-primos diversos (3488699)" },
+  { input = "3330017\n", expected = "não primo", description = "Testando não-primos diversos (3330017)" },
+]

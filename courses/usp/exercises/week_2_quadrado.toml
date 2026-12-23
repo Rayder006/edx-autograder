@@ -1,0 +1,31 @@
+# Exercício USP. Edite este arquivo; o Pytest é gerado automaticamente.
+title = "Quadrado"
+type = "script"
+aliases = ["introcomp2024/quadrado"]
+
+[[groups]]
+name = "perimetro"
+description = "Checando cálculo do perímetro"
+weight = 0.4
+cases = [
+  { input = "1\n", expected = "perímetro: 4 - área: 1", description = "Checando cálculo do perímetro e área (Lado = 1)" },
+  { input = "2\n", expected = "perímetro: 8 - área: 4", description = "Checando cálculo do perímetro e área (Lado = 2)" },
+]
+
+[[groups]]
+name = "area"
+description = "Checando cálculo da área"
+weight = 0.4
+cases = [
+  { input = "3\n", expected = "perímetro: 12 - área: 9", description = "Checando cálculo do perímetro e área (Lado = 3)" },
+  { input = "4\n", expected = "perímetro: 16 - área: 16", description = "Checando cálculo do perímetro e área (Lado = 4)" },
+  { input = "5\n", expected = "perímetro: 20 - área: 25", description = "Checando cálculo do perímetro e área (Lado = 5)" },
+]
+
+[[groups]]
+name = "apresentacao"
+description = "Checando apresentação da resposta de acordo com o enunciado"
+weight = 0.2
+cases = [
+  { input = "100\n", expected = "perímetro: 400 - área: 10000", description = "Checando cálculo do perímetro e área (Lado = 100)" },
+]
